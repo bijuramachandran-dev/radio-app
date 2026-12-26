@@ -21,7 +21,12 @@ SERVERS = [
 ]
 # Columns kept per station, in this order. The page reads this list from the file.
 FIELDS = ["stationuuid", "name", "url", "url_resolved", "favicon", "country", "countrycode",
-          "tags", "codec", "bitrate", "hls", "votes", "clickcount", "clicktrend"]
+          "tags", "codec", "bitrate", "hls", "votes", "clickcount", "clicktrend", "language"]
+# Every playable station in these languages (or from India) is added on top of LIMIT,
+# for the page's "Indian languages" tab. Names as radio-browser spells them.
+INDIAN_LANGUAGES = ["hindi", "tamil", "malayalam", "telugu", "kannada", "bengali", "bangla", "marathi",
+                    "punjabi", "urdu", "gujarati", "odia", "oriya", "sanskrit", "konkani", "bhojpuri",
+                    "nepali", "assamese", "kashmiri", "sindhi"]
 OUT = Path(__file__).resolve().parent.parent / "stations.json"
 
 
@@ -69,8 +74,27 @@ def main():
         if len(rows) >= LIMIT:
             break
 
-    if len(rows) < 1000:  # guard: never replace a good list with a broken download
-        raise SystemExit(f"Only {len(rows)} playable stations found; keeping the old file.")
+    top = len(rows)
+    # add every playable Indian-language / Indian station not already in the list
+    extra = []
+    for lang in INDIAN_LANGUAGES:
+        extra += fetch("/json/stations/search?" + urllib.parse.urlencode(
+            {"language": lang, "is_https": "true", "hidebroken": "true", "order": "clickcount", "reverse": "true", "limit": 5000}))
+    extra += fetch("/json/stations/search?" + urllib.parse.urlencode(
+        {"countrycode": "IN", "is_https": "true", "hidebroken": "true", "order": "clickcount", "reverse": "true", "limit": 5000}))
+    for s in sorted(extra, key=lambda s: -(s.get("clickcount") or 0)):
+        key = s.get("url_resolved") or s.get("url")
+        if not playable(s) or key in seen:
+            continue
+        seen.add(key)
+        row = [s.get(k) for k in FIELDS]
+        row[FIELDS.index("name")] = (s.get("name") or "").strip()
+        row[FIELDS.index("tags")] = (s.get("tags") or "")[:120]
+        rows.append(row)
+    print(f"  {top} top stations + {len(rows) - top} more Indian-language stations")
+
+    if top < 1000:  # guard: never replace a good list with a broken download
+        raise SystemExit(f"Only {top} playable stations found; keeping the old file.")
 
     out = {
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

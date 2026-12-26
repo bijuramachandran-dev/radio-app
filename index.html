@@ -14,6 +14,7 @@
   --card:light-dark(#ffffff,#211b1a);--line:light-dark(#e4ddd7,#332b29);
   --red:#c8302a;--red2:#9e211c;--on:#fff6f2;--acc:#ffd23f}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom,0)}
 button,input,select{font:inherit;color:inherit}
@@ -56,6 +57,8 @@ svg{width:24px;height:24px;fill:currentColor}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
 .chips button{flex:none;height:38px;padding:0 14px;border-radius:19px;border:0;background:light-dark(#efe7e2,#2a2221);font-size:15px}
 .chips button.on{background:var(--red);color:var(--on)}
+.chips small{opacity:.7;margin-left:6px;font-size:13px}
+#langs button{height:44px;font-weight:600}
 
 /* list */
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;padding-bottom:16px}
@@ -108,9 +111,11 @@ footer a{color:inherit}
   </div>
   <div class="tabs" role="tablist">
     <button role="tab" id="t-browse" aria-selected="true">Browse</button>
+    <button role="tab" id="t-india" aria-selected="false">Indian languages</button>
     <button role="tab" id="t-favs" aria-selected="false">Favourites</button>
     <button role="tab" id="t-recent" aria-selected="false">Recently played</button>
   </div>
+  <div class="chips" id="langs" hidden></div>
   <div class="chips" id="chips"></div>
   <div id="list"></div>
   <button class="more" id="more" hidden>Load more</button>
@@ -124,6 +129,14 @@ footer a{color:inherit}
 {
 const SERVERS = ['https://de1.api.radio-browser.info','https://de2.api.radio-browser.info','https://fi1.api.radio-browser.info'];
 const PAGE = 40;
+// Indian languages tab: [key, label]; keys match radio-browser's language names
+const LANGS = [['all','All'],['hindi','Hindi'],['tamil','Tamil'],['malayalam','Malayalam'],['telugu','Telugu'],['kannada','Kannada'],
+  ['bengali','Bengali'],['marathi','Marathi'],['punjabi','Punjabi'],['urdu','Urdu'],['gujarati','Gujarati'],['odia','Odia'],
+  ['bhojpuri','Bhojpuri'],['sanskrit','Sanskrit'],['konkani','Konkani'],['assamese','Assamese'],['kashmiri','Kashmiri'],
+  ['nepali','Nepali'],['sindhi','Sindhi'],['other','Other Indian']];
+const LANG_ALIAS = {bangla: 'bengali', oriya: 'odia'};
+const INDIAN = LANGS.map(l => l[0]).filter(k => k !== 'all' && k !== 'other');
+const isList = n => n === 'browse' || n === 'india';
 const GENRES = ['pop','rock','news','jazz','classical','dance','hits','80s','90s','talk','bollywood','lofi','chillout','country','hip hop','christmas'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -134,6 +147,7 @@ const store = {
 const ICON_PLAY = '<path d="M8 5v14l11-7z"/>', ICON_PAUSE = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
 const audio = $('audio');
 let favs = store.get('favs', []), recent = store.get('recent', []);
+let lang = store.get('lang', 'all'), langCount = {};
 let tab = 'browse', offset = 0, hasMore = false, results = [], current = null, hls = null, reqId = 0;
 
 // ---- API with server fallback ----
@@ -161,7 +175,7 @@ const isFav = id => favs.some(f => f.stationuuid === id);
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 17.3 6.2 21l1.6-6.6L2.6 10l6.8-.6L12 3l2.6 6.4 6.8.6-5.2 4.4 1.6 6.6z"/></svg>';
 
 function render(){
-  const list = tab === 'browse' ? results : tab === 'favs' ? favs : recent;
+  const list = isList(tab) ? results : tab === 'favs' ? favs : recent;
   $('list').innerHTML = list.length ? list.map((s, i) => `
     <div class="st${current && current.stationuuid === s.stationuuid ? ' playing' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="Play ${esc(s.name)}">
       <div class="ic">${iconHtml(s)}</div>
@@ -172,7 +186,7 @@ function render(){
   $('list').querySelectorAll('img').forEach(img => img.onerror = () => { img.parentNode.textContent = img.dataset.i });
   $('list').dataset.src = tab;
 }
-function currentList(){ return tab === 'browse' ? results : tab === 'favs' ? favs : recent }
+function currentList(){ return isList(tab) ? results : tab === 'favs' ? favs : recent }
 
 // ---- searching ----
 // Stations come from stations.json, a copy of the most popular https stations from
@@ -191,22 +205,32 @@ async function loadLocal(){
   LOCAL = d.stations.map(row => {
     const st = {}; d.fields.forEach((k, i) => st[k] = row[i]);
     st._n = norm(st.name); st._t = ',' + norm(st.tags).split(',').map(x => x.trim()).join(',') + ',';
+    st._l = ',' + norm(st.language).split(',').map(x => LANG_ALIAS[x.trim()] || x.trim()).join(',') + ',';
+    st._india = st.countrycode === 'IN' || INDIAN.some(k => st._l.includes(',' + k + ','));
     return st;
   });
   localUpdated = new Date(d.updated);
+  langCount = {all: 0, other: 0};
+  for (const st of LOCAL){
+    if (!st._india) continue;
+    langCount.all++;
+    if (st._l === ',,' ) langCount.other++;
+    for (const k of INDIAN) if (st._l.includes(',' + k + ',')) langCount[k] = (langCount[k] || 0) + 1;
+  }
 }
 
 function reobserve(){ moreObserver.unobserve($('more')); moreObserver.observe($('more')); }
 function syncOnline(){
   // offer the full online directory when the local list has run out for a search
-  $('online').hidden = !(LOCAL && !live && tab === 'browse' && filtersOn() && !hasMore);
+  $('online').hidden = !(LOCAL && !live && isList(tab) && filtersOn() && !hasMore);
 }
 
 function localSearch(append){
   if (!append){
     const words = norm($('q').value.trim()).split(/\s+/).filter(Boolean);
     const cc = $('country').value, tg = norm($('tag').value);
-    view = LOCAL.filter(st => (!cc || st.countrycode === cc) && (!tg || st._t.includes(',' + tg + ',')) && words.every(w => st._n.includes(w)));
+    const inLang = st => lang === 'all' ? st._india : lang === 'other' ? st._india && st._l === ',,' : st._l.includes(',' + lang + ',');
+    view = LOCAL.filter(st => (tab !== 'india' || inLang(st)) && (!cc || st.countrycode === cc) && (!tg || st._t.includes(',' + tg + ',')) && words.every(w => st._n.includes(w)));
     const k = $('sort').value;
     if (k === 'name') view.sort((a, b) => a.name.localeCompare(b.name));
     else view.sort((a, b) => (b[k] || 0) - (a[k] || 0));
@@ -214,8 +238,8 @@ function localSearch(append){
   }
   results = view.slice(0, results.length + PAGE);
   hasMore = results.length < view.length;
-  $('more').hidden = !hasMore || tab !== 'browse';
-  if (tab === 'browse') render();
+  $('more').hidden = !hasMore || !isList(tab);
+  if (isList(tab)) render();
   syncOnline(); reobserve();
 }
 
@@ -227,13 +251,18 @@ async function search(append){
   else if (busy || !hasMore) return;
   const q = $('q').value.trim(), cc = $('country').value, tg = $('tag').value;
   const p = new URLSearchParams({limit: PAGE, offset, hidebroken: 'true', order: $('sort').value, reverse: $('sort').value === 'name' ? 'false' : 'true'});
-  if (filtersOn()){
+  const useSearch = filtersOn() || tab === 'india';
+  if (useSearch){
     if (SECURE) p.set('is_https', 'true');
+    if (tab === 'india'){
+      if (lang !== 'all' && lang !== 'other') p.set('language', lang);
+      else if (!cc) p.set('countrycode', 'IN');
+    }
     if (q) p.set('name', q);
     if (cc) p.set('countrycode', cc);
     if (tg) { p.set('tag', tg); p.set('tagExact', 'true'); }
   }
-  const path = (filtersOn() ? '/json/stations/search?' : '/json/stations?') + p;
+  const path = (useSearch ? '/json/stations/search?' : '/json/stations?') + p;
   const my = ++reqId;
   busy = true;
   if (!append) $('list').innerHTML = '<div class="empty">Searching all stations online…</div>';
@@ -248,17 +277,17 @@ async function search(append){
       .map(slim));
     offset += PAGE;
     hasMore = data.length === PAGE;
-    $('more').hidden = !hasMore || tab !== 'browse';
-    if (tab === 'browse') render();
+    $('more').hidden = !hasMore || !isList(tab);
+    if (isList(tab)) render();
   } catch (e) {
     if (my === reqId) $('list').innerHTML = '<div class="empty">Couldn\'t reach the radio directory. Check your internet connection and try again.</div>';
   } finally {
     if (my === reqId){ busy = false; $('more').textContent = 'Load more'; syncOnline(); reobserve(); }
   }
 }
-function newSearch(){ live = false; showTab('browse'); search(); }
+function newSearch(){ live = false; if (!isList(tab)) showTab('browse'); search(); }
 // load the next page automatically when the bottom of the list comes into view
-const moreObserver = new IntersectionObserver(es => { if (es[0].isIntersecting && tab === 'browse') search(true); }, {rootMargin: '400px'});
+const moreObserver = new IntersectionObserver(es => { if (es[0].isIntersecting && isList(tab)) search(true); }, {rootMargin: '400px'});
 moreObserver.observe($('more'));
 
 // ---- playback ----
@@ -362,14 +391,28 @@ let t;
 $('q').oninput = () => { clearTimeout(t); t = setTimeout(newSearch, 200); };
 ['country','tag','sort'].forEach(id => $(id).onchange = () => { syncChips(); newSearch(); });
 
+let lastList = 'browse';
 function showTab(name){
   tab = name;
-  ['browse','favs','recent'].forEach(n => $('t-' + n).setAttribute('aria-selected', n === name));
-  $('more').hidden = name !== 'browse' || !hasMore;
+  ['browse','india','favs','recent'].forEach(n => $('t-' + n).setAttribute('aria-selected', n === name));
+  $('langs').hidden = name !== 'india'; $('chips').hidden = name === 'india';
+  if (name === 'india') syncLangs();
+  // Browse and Indian languages show different lists: reload when switching between them
+  if (isList(name) && (lastList !== name || results.length === 0)){ lastList = name; live = false; search(); return; }
+  $('more').hidden = !isList(name) || !hasMore;
   if (typeof syncOnline === 'function') syncOnline();
   render();
 }
-['browse','favs','recent'].forEach(n => $('t-' + n).onclick = () => showTab(n));
+['browse','india','favs','recent'].forEach(n => $('t-' + n).onclick = () => showTab(n));
+function syncLangs(){
+  $('langs').innerHTML = LANGS.filter(([k]) => !LOCAL || langCount[k])
+    .map(([k, label]) => `<button data-l="${k}" class="${lang === k ? 'on' : ''}">${esc(label)}${LOCAL ? `<small>${langCount[k]}</small>` : ''}</button>`).join('');
+}
+$('langs').addEventListener('click', e => {
+  const b = e.target.closest('[data-l]'); if (!b) return;
+  lang = b.dataset.l; store.set('lang', lang);
+  syncLangs(); newSearch();
+});
 
 function syncChips(){
   $('chips').innerHTML = GENRES.map(g => `<button data-g="${esc(g)}" class="${$('tag').value === g ? 'on' : ''}">${esc(g)}</button>`).join('');
