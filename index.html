@@ -174,30 +174,54 @@ function render(){
 function currentList(){ return tab === 'browse' ? results : tab === 'favs' ? favs : recent }
 
 // ---- searching ----
+// Stations load dynamically from https://de1.api.radio-browser.info/json/stations,
+// one page at a time (the full list is ~70,000 stations / 80 MB, too big to fetch at once).
+// Name, country and genre filters need the same server's /json/stations/search endpoint.
+const SECURE = location.protocol === 'https:'; // browsers block http audio on https pages
+let busy = false;
 async function search(append){
-  if (!append){ offset = 0; results = []; }
+  if (!append){ offset = 0; results = []; hasMore = false; }
+  else if (busy || !hasMore) return;
+  const q = $('q').value.trim(), cc = $('country').value, tg = $('tag').value;
+  const filtered = !!(q || cc || tg);
   const p = new URLSearchParams({limit: PAGE, offset, hidebroken: 'true', order: $('sort').value, reverse: $('sort').value === 'name' ? 'false' : 'true'});
-  if (location.protocol === 'https:') p.set('is_https', 'true'); // browsers block http audio on https pages
-  if ($('q').value.trim()) p.set('name', $('q').value.trim());
-  if ($('country').value) p.set('countrycode', $('country').value);
-  if ($('tag').value) { p.set('tag', $('tag').value); p.set('tagExact', 'true'); }
+  if (filtered){
+    if (SECURE) p.set('is_https', 'true');
+    if (q) p.set('name', q);
+    if (cc) p.set('countrycode', cc);
+    if (tg) { p.set('tag', tg); p.set('tagExact', 'true'); }
+  }
+  const path = (filtered ? '/json/stations/search?' : '/json/stations?') + p;
   const my = ++reqId;
+  busy = true;
   if (!append) $('list').innerHTML = '<div class="empty">Loading…</div>';
+  $('more').textContent = 'Loading…';
   try {
-    const data = await api('/json/stations/search?' + p);
+    const data = await api(path);
     if (my !== reqId) return;
-    // skip duplicates of the same stream
-    const seen = new Set(results.map(s => s.url_resolved));
-    results = results.concat(data.filter(s => s.url_resolved && !seen.has(s.url_resolved) && seen.add(s.url_resolved)).map(slim));
+    const seen = new Set(results.map(s => s.url_resolved)); // skip duplicates of the same stream
+    results = results.concat(data
+      .filter(s => s.url_resolved && !(SECURE && !/^https:/.test(s.url_resolved) && !/^https:/.test(s.url)))
+      .filter(s => !seen.has(s.url_resolved) && seen.add(s.url_resolved))
+      .map(slim));
     offset += PAGE;
     hasMore = data.length === PAGE;
     $('more').hidden = !hasMore || tab !== 'browse';
     if (tab === 'browse') render();
   } catch (e) {
     if (my === reqId) $('list').innerHTML = '<div class="empty">Couldn\'t reach the radio directory. Check your internet connection and try again.</div>';
+  } finally {
+    if (my === reqId){
+      busy = false; $('more').textContent = 'Load more';
+      // re-check: if the button is still on screen, the observer fires again and loads the next page
+      if (typeof moreObserver !== 'undefined'){ moreObserver.unobserve($('more')); moreObserver.observe($('more')); }
+    }
   }
-  store.set('filters', {q: $('q').value, country: $('country').value, tag: $('tag').value, sort: $('sort').value});
+  store.set('filters', {q, country: cc, tag: tg, sort: $('sort').value});
 }
+// load the next page automatically when the bottom of the list comes into view
+const moreObserver = new IntersectionObserver(es => { if (es[0].isIntersecting && tab === 'browse') search(true); }, {rootMargin: '400px'});
+moreObserver.observe($('more'));
 
 // ---- playback ----
 function setStatus(text, playing){
