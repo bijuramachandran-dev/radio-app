@@ -174,6 +174,16 @@ const subline = s => [s.country || s.countrycode, (s.tags||'').split(',').slice(
 const isFav = id => favs.some(f => f.stationuuid === id);
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 17.3 6.2 21l1.6-6.6L2.6 10l6.8-.6L12 3l2.6 6.4 6.8.6-5.2 4.4 1.6 6.6z"/></svg>';
 
+// explain an empty result: name the active filters and offer to clear them
+function emptyMsg(){
+  const f = [];
+  if ($('q').value.trim()) f.push('search “' + esc($('q').value.trim()) + '”');
+  if ($('country').value) f.push('country ' + esc($('country').selectedOptions[0]?.text.replace(/\s*\(\d+\)$/, '') || $('country').value));
+  if ($('tag').value) f.push('genre “' + esc($('tag').value) + '”');
+  if (!f.length) return LOCAL && !live ? 'No stations in the saved list.' : 'No stations found.';
+  return 'No stations match ' + f.join(', ') + (tab === 'india' ? ' in this language' : '') +
+    '.<br><button class="more" id="clearF" style="margin-top:14px">Clear filters</button>';
+}
 function render(){
   const list = isList(tab) ? results : tab === 'favs' ? favs : recent;
   $('list').innerHTML = list.length ? list.map((s, i) => `
@@ -182,7 +192,7 @@ function render(){
       <div><div class="nm">${esc(s.name.trim())}</div><div class="sub">${esc(subline(s))}</div></div>
       <button class="star${isFav(s.stationuuid) ? ' on' : ''}" data-f="${i}" aria-label="${isFav(s.stationuuid) ? 'Remove from' : 'Add to'} favourites">${STAR}</button>
     </div>`).join('')
-    : `<div class="empty">${tab === 'favs' ? 'No favourites yet. Tap the star on any station to save it here.' : tab === 'recent' ? 'Stations you play will show up here.' : LOCAL && !live ? 'No match in the saved list. Try “Search all stations online” below.' : 'No stations found. Try another search.'}</div>`;
+    : `<div class="empty">${tab === 'favs' ? 'No favourites yet. Tap the star on any station to save it here.' : tab === 'recent' ? 'Stations you play will show up here.' : emptyMsg()}</div>`;
   $('list').querySelectorAll('img').forEach(img => img.onerror = () => { img.parentNode.textContent = img.dataset.i });
   $('list').dataset.src = tab;
 }
@@ -373,6 +383,10 @@ function syncFavNow(){
 
 // ---- events ----
 $('list').addEventListener('click', e => {
+  if (e.target.id === 'clearF'){
+    $('q').value = ''; $('country').value = ''; $('tag').value = '';
+    syncChips(); newSearch(); return;
+  }
   const list = currentList();
   const f = e.target.closest('[data-f]');
   if (f) { e.stopPropagation(); toggleFav(list[f.dataset.f]); return; }
