@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c8302a">
+<title>Radio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f3ef,#151212);--ink:light-dark(#1d1716,#f3ece9);--mute:light-dark(#6c605c,#ab9f9b);
+  --card:light-dark(#ffffff,#211b1a);--line:light-dark(#e4ddd7,#332b29);
+  --red:#c8302a;--red2:#9e211c;--on:#fff6f2;--acc:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom,0)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* player band */
+header{background:linear-gradient(160deg,var(--red),var(--red2));color:var(--on);padding:max(18px,env(safe-area-inset-top,0px)) 0 26px;position:sticky;top:0;z-index:5;box-shadow:0 6px 20px rgb(0 0 0/.18)}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+#stats{font-size:14px;opacity:.85}
+.player{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+.logo{width:64px;height:64px;border-radius:14px;background:rgb(255 255 255/.15);display:grid;place-items:center;overflow:hidden;font-weight:800;font-size:22px;flex:none}
+.logo img,.ic img{width:100%;height:100%;object-fit:cover}
+#now{font-size:clamp(18px,3vw,24px);font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#meta{font-size:14px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status{font-size:14px;margin-top:2px;min-height:21px;display:flex;align-items:center;gap:8px}
+.ctrls{display:flex;align-items:center;gap:8px}
+.big{width:60px;height:60px;border-radius:50%;border:0;background:var(--on);color:var(--red);display:grid;place-items:center;box-shadow:0 4px 12px rgb(0 0 0/.25)}
+.big:disabled{opacity:.5;cursor:default}
+.ghost{width:44px;height:44px;border-radius:50%;border:0;background:rgb(255 255 255/.14);color:var(--on);display:grid;place-items:center}
+.ghost.on{color:var(--acc)}
+svg{width:24px;height:24px;fill:currentColor}
+.vol{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px}
+#volume{flex:1;max-width:260px;accent-color:var(--acc);height:44px}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:14px}
+.eq i{width:3px;background:var(--acc);height:30%;animation:eq .9s infinite ease-in-out}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{50%{height:100%}}
+@media(prefers-reduced-motion:reduce){.eq i{animation:none;height:70%}}
+
+/* filters */
+.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin:20px 0 12px}
+.filters input,.filters select{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+@media(max-width:760px){.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#q{grid-column:1/-1}#sort{grid-column:1/-1}}
+.tabs{display:flex;gap:6px;margin:4px 0 10px;flex-wrap:wrap}
+.tabs button{height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.chips button{flex:none;height:38px;padding:0 14px;border-radius:19px;border:0;background:light-dark(#efe7e2,#2a2221);font-size:15px}
+.chips button.on{background:var(--red);color:var(--on)}
+
+/* list */
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;padding-bottom:16px}
+.st{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 8px 10px 10px;cursor:pointer;text-align:left;width:100%}
+.st:hover{border-color:var(--red)}
+.st.playing{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+.ic{width:52px;height:52px;border-radius:10px;background:light-dark(#f1e6e1,#2e2625);display:grid;place-items:center;overflow:hidden;font-weight:800;color:var(--red)}
+.nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.star{width:44px;height:44px;border:0;background:none;color:var(--mute);border-radius:50%;display:grid;place-items:center}
+.star.on{color:var(--red)}
+.more{display:block;margin:6px auto 40px;height:48px;padding:0 28px;border-radius:24px;border:0;background:var(--ink);color:var(--bg);font-weight:600}
+.empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:40px 0}
+footer{color:var(--mute);font-size:13px;padding:0 0 32px}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><h1>Radio</h1><span id="stats">Loading stations…</span></div>
+    <div class="player">
+      <div class="logo" id="logo">♪</div>
+      <div>
+        <div id="now">Pick a station</div>
+        <div id="meta">Thousands of live stations from around the world</div>
+        <div id="status"></div>
+      </div>
+      <div class="ctrls">
+        <button class="ghost" id="favNow" aria-label="Add to favourites" disabled><svg viewBox="0 0 24 24"><path d="M12 17.3 6.2 21l1.6-6.6L2.6 10l6.8-.6L12 3l2.6 6.4 6.8.6-5.2 4.4 1.6 6.6z"/></svg></button>
+        <button class="big" id="play" aria-label="Play" disabled><svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg></button>
+      </div>
+    </div>
+    <div class="vol"><label for="volume">Volume</label><input type="range" id="volume" min="0" max="1" step="0.01" value="0.8"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="filters">
+    <input id="q" type="search" placeholder="Search stations by name" autocomplete="off" aria-label="Search stations">
+    <select id="country" aria-label="Country"><option value="">All countries</option></select>
+    <select id="tag" aria-label="Genre"><option value="">All genres</option></select>
+    <select id="sort" aria-label="Sort">
+      <option value="clickcount">Most popular</option>
+      <option value="votes">Most voted</option>
+      <option value="clicktrend">Trending</option>
+      <option value="name">Name A–Z</option>
+      <option value="bitrate">Best quality</option>
+    </select>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-browse" aria-selected="true">Browse</button>
+    <button role="tab" id="t-favs" aria-selected="false">Favourites</button>
+    <button role="tab" id="t-recent" aria-selected="false">Recently played</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="list"></div>
+  <button class="more" id="more" hidden>Load more</button>
+  <footer>Station data from <a href="https://www.radio-browser.info" target="_blank" rel="noopener">radio-browser.info</a>, a free community directory. Some stations may be offline.</footer>
+</main>
+
+<audio id="audio" preload="none"></audio>
+
+<script>
+{
+const SERVERS = ['https://de1.api.radio-browser.info','https://de2.api.radio-browser.info','https://fi1.api.radio-browser.info'];
+const PAGE = 40;
+const GENRES = ['pop','rock','news','jazz','classical','dance','hits','80s','90s','talk','bollywood','lofi','chillout','country','hip hop','christmas'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d){ try { return JSON.parse(localStorage.getItem('radio.'+k)) ?? d } catch { return d } },
+  set(k, v){ try { localStorage.setItem('radio.'+k, JSON.stringify(v)) } catch {} }
+};
+const ICON_PLAY = '<path d="M8 5v14l11-7z"/>', ICON_PAUSE = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
+const audio = $('audio');
+let favs = store.get('favs', []), recent = store.get('recent', []);
+let tab = 'browse', offset = 0, hasMore = false, results = [], current = null, hls = null, reqId = 0;
+
+// ---- API with server fallback ----
+let server = 0;
+async function api(path){
+  for (let i = 0; i < SERVERS.length; i++){
+    const base = SERVERS[(server + i) % SERVERS.length];
+    try {
+      const r = await fetch(base + path, {signal: AbortSignal.timeout(10000)});
+      if (!r.ok) throw new Error(r.status);
+      server = (server + i) % SERVERS.length;
+      return await r.json();
+    } catch (e) { /* try next server */ }
+  }
+  throw new Error('All radio servers unreachable');
+}
+const slim = s => ({stationuuid:s.stationuuid,name:s.name,url:s.url,url_resolved:s.url_resolved,favicon:s.favicon,country:s.country,countrycode:s.countrycode,tags:s.tags,codec:s.codec,bitrate:s.bitrate,hls:s.hls});
+
+// ---- rendering ----
+const initials = n => esc((String(n).trim().match(/[\p{L}\p{N}]/gu) || ['♪']).slice(0,2).join('').toUpperCase());
+const iconHtml = s => s.favicon && /^https?:/.test(s.favicon)
+  ? `<img src="${esc(s.favicon)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-i="${initials(s.name)}">` : initials(s.name);
+const subline = s => [s.country || s.countrycode, (s.tags||'').split(',').slice(0,2).join(', '), s.codec && (s.codec + (s.bitrate ? ' ' + s.bitrate + 'k' : ''))].filter(Boolean).join(' · ');
+const isFav = id => favs.some(f => f.stationuuid === id);
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 17.3 6.2 21l1.6-6.6L2.6 10l6.8-.6L12 3l2.6 6.4 6.8.6-5.2 4.4 1.6 6.6z"/></svg>';
+
+function render(){
+  const list = tab === 'browse' ? results : tab === 'favs' ? favs : recent;
+  $('list').innerHTML = list.length ? list.map((s, i) => `
+    <div class="st${current && current.stationuuid === s.stationuuid ? ' playing' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="Play ${esc(s.name)}">
+      <div class="ic">${iconHtml(s)}</div>
+      <div><div class="nm">${esc(s.name.trim())}</div><div class="sub">${esc(subline(s))}</div></div>
+      <button class="star${isFav(s.stationuuid) ? ' on' : ''}" data-f="${i}" aria-label="${isFav(s.stationuuid) ? 'Remove from' : 'Add to'} favourites">${STAR}</button>
+    </div>`).join('')
+    : `<div class="empty">${tab === 'favs' ? 'No favourites yet. Tap the star on any station to save it here.' : tab === 'recent' ? 'Stations you play will show up here.' : 'No stations found. Try another search.'}</div>`;
+  $('list').querySelectorAll('img').forEach(img => img.onerror = () => { img.parentNode.textContent = img.dataset.i });
+  $('list').dataset.src = tab;
+}
+function currentList(){ return tab === 'browse' ? results : tab === 'favs' ? favs : recent }
+
+// ---- searching ----
+async function search(append){
+  if (!append){ offset = 0; results = []; }
+  const p = new URLSearchParams({limit: PAGE, offset, hidebroken: 'true', order: $('sort').value, reverse: $('sort').value === 'name' ? 'false' : 'true'});
+  if (location.protocol === 'https:') p.set('is_https', 'true'); // browsers block http audio on https pages
+  if ($('q').value.trim()) p.set('name', $('q').value.trim());
+  if ($('country').value) p.set('countrycode', $('country').value);
+  if ($('tag').value) { p.set('tag', $('tag').value); p.set('tagExact', 'true'); }
+  const my = ++reqId;
+  if (!append) $('list').innerHTML = '<div class="empty">Loading…</div>';
+  try {
+    const data = await api('/json/stations/search?' + p);
+    if (my !== reqId) return;
+    // skip duplicates of the same stream
+    const seen = new Set(results.map(s => s.url_resolved));
+    results = results.concat(data.filter(s => s.url_resolved && !seen.has(s.url_resolved) && seen.add(s.url_resolved)).map(slim));
+    offset += PAGE;
+    hasMore = data.length === PAGE;
+    $('more').hidden = !hasMore || tab !== 'browse';
+    if (tab === 'browse') render();
+  } catch (e) {
+    if (my === reqId) $('list').innerHTML = '<div class="empty">Couldn\'t reach the radio directory. Check your internet connection and try again.</div>';
+  }
+  store.set('filters', {q: $('q').value, country: $('country').value, tag: $('tag').value, sort: $('sort').value});
+}
+
+// ---- playback ----
+function setStatus(text, playing){
+  $('status').innerHTML = (playing ? '<span class="eq"><i></i><i></i><i></i></span>' : '') + esc(text);
+  $('playIcon').innerHTML = playing || text === 'Connecting…' ? ICON_PAUSE : ICON_PLAY;
+  $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+}
+function loadHlsJs(){
+  if (window.Hls) return Promise.resolve();
+  return new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js';
+    s.onload = ok; s.onerror = fail; document.head.appendChild(s);
+  });
+}
+async function startStream(url, isHls){
+  if (hls){ hls.destroy(); hls = null; }
+  if (isHls && !audio.canPlayType('application/vnd.apple.mpegurl')){
+    await loadHlsJs();
+    hls = new Hls(); hls.loadSource(url); hls.attachMedia(audio);
+  } else {
+    audio.src = url;
+  }
+  await audio.play();
+}
+async function play(s){
+  current = s;
+  $('now').textContent = s.name.trim();
+  $('meta').textContent = subline(s) || 'Live radio';
+  $('logo').innerHTML = iconHtml(s);
+  const li = $('logo').querySelector('img'); if (li) li.onerror = () => { $('logo').textContent = li.dataset.i };
+  $('play').disabled = false; $('favNow').disabled = false; syncFavNow();
+  setStatus('Connecting…');
+  render();
+  document.title = s.name.trim() + ' · Radio';
+
+  recent = [slim(s), ...recent.filter(r => r.stationuuid !== s.stationuuid)].slice(0, 30);
+  store.set('recent', recent); store.set('last', slim(s));
+  api('/json/url/' + encodeURIComponent(s.stationuuid)).catch(() => {}); // counts the click, as the directory asks
+
+  if ('mediaSession' in navigator){
+    navigator.mediaSession.metadata = new MediaMetadata({title: s.name.trim(), artist: subline(s) || 'Live radio', artwork: s.favicon ? [{src: s.favicon, sizes: '512x512'}] : []});
+  }
+  const urls = [...new Set([s.url_resolved, s.url].filter(Boolean))];
+  if (location.protocol === 'https:' && urls.every(u => u.startsWith('http:'))){
+    setStatus('This station only streams over http, which browsers block on secure pages.'); return;
+  }
+  for (const u of urls){
+    if (current !== s) return;
+    try { await startStream(u, s.hls == 1 || /\.m3u8(\?|$)/i.test(u)); return; }
+    catch (e) { if (e.name === 'NotAllowedError'){ setStatus('Tap play to start'); return; } }
+  }
+  if (current === s) setStatus('This station isn\'t responding. Try another one.');
+}
+function toggle(){
+  if (!current) return;
+  if (audio.paused || !audio.src && !hls) play(current);
+  else { audio.pause(); }
+}
+function stop(){ audio.pause(); }
+
+audio.addEventListener('playing', () => setStatus('Live', true));
+audio.addEventListener('waiting', () => setStatus('Buffering…'));
+audio.addEventListener('pause', () => setStatus('Paused'));
+audio.addEventListener('error', () => { if (current && !hls) setStatus('This station isn\'t responding. Try another one.') });
+if ('mediaSession' in navigator){
+  navigator.mediaSession.setActionHandler('play', () => current && play(current));
+  navigator.mediaSession.setActionHandler('pause', stop);
+  navigator.mediaSession.setActionHandler('stop', stop);
+}
+
+// ---- favourites ----
+function toggleFav(s){
+  favs = isFav(s.stationuuid) ? favs.filter(f => f.stationuuid !== s.stationuuid) : [slim(s), ...favs];
+  store.set('favs', favs); syncFavNow(); render();
+}
+function syncFavNow(){
+  const on = current && isFav(current.stationuuid);
+  $('favNow').classList.toggle('on', !!on);
+  $('favNow').setAttribute('aria-label', on ? 'Remove from favourites' : 'Add to favourites');
+}
+
+// ---- events ----
+$('list').addEventListener('click', e => {
+  const list = currentList();
+  const f = e.target.closest('[data-f]');
+  if (f) { e.stopPropagation(); toggleFav(list[f.dataset.f]); return; }
+  const row = e.target.closest('.st');
+  if (row) play(list[row.dataset.i]);
+});
+$('list').addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('st')){ e.preventDefault(); play(currentList()[e.target.dataset.i]); }
+});
+$('play').onclick = toggle;
+$('favNow').onclick = () => current && toggleFav(current);
+$('volume').oninput = () => { audio.volume = +$('volume').value; store.set('volume', audio.volume); };
+$('more').onclick = () => search(true);
+let t;
+$('q').oninput = () => { clearTimeout(t); t = setTimeout(() => { showTab('browse'); search(); }, 350); };
+['country','tag','sort'].forEach(id => $(id).onchange = () => { showTab('browse'); syncChips(); search(); });
+
+function showTab(name){
+  tab = name;
+  ['browse','favs','recent'].forEach(n => $('t-' + n).setAttribute('aria-selected', n === name));
+  $('more').hidden = name !== 'browse' || !hasMore;
+  render();
+}
+['browse','favs','recent'].forEach(n => $('t-' + n).onclick = () => showTab(n));
+
+function syncChips(){
+  $('chips').innerHTML = GENRES.map(g => `<button data-g="${esc(g)}" class="${$('tag').value === g ? 'on' : ''}">${esc(g)}</button>`).join('');
+}
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('[data-g]'); if (!b) return;
+  const g = b.dataset.g;
+  if (![...$('tag').options].some(o => o.value === g)) $('tag').add(new Option(g, g));
+  $('tag').value = $('tag').value === g ? '' : g;
+  syncChips(); showTab('browse'); search();
+});
+
+// ---- start ----
+async function init(){
+  const saved = store.get('filters', {});
+  $('q').value = saved.q || '';
+  if (saved.sort) $('sort').value = saved.sort;
+  audio.volume = $('volume').value = store.get('volume', 0.8);
+  syncChips();
+  const last = store.get('last', null);
+  if (last){
+    current = last;
+    $('now').textContent = last.name.trim(); $('meta').textContent = subline(last);
+    $('logo').innerHTML = iconHtml(last);
+    const li = $('logo').querySelector('img'); if (li) li.onerror = () => { $('logo').textContent = li.dataset.i };
+    $('play').disabled = false; $('favNow').disabled = false; syncFavNow(); setStatus('Tap play to resume');
+  }
+  const [countries, tags, stats] = await Promise.all([
+    api('/json/countries?order=name&hidebroken=true').catch(() => []),
+    api('/json/tags?order=stationcount&reverse=true&limit=150&hidebroken=true').catch(() => []),
+    api('/json/stats').catch(() => null)
+  ]);
+  $('country').innerHTML = '<option value="">All countries</option>' + countries
+    .filter(c => c.iso_3166_1 && c.stationcount > 0)
+    .map(c => `<option value="${esc(c.iso_3166_1)}">${esc(c.name)} (${c.stationcount})</option>`).join('');
+  $('tag').innerHTML = '<option value="">All genres</option>' + tags
+    .filter(x => x.name && x.name.length < 30)
+    .map(x => `<option value="${esc(x.name)}">${esc(x.name)} (${x.stationcount})</option>`).join('');
+  if (saved.country) $('country').value = saved.country;
+  if (saved.tag){ if (![...$('tag').options].some(o => o.value === saved.tag)) $('tag').add(new Option(saved.tag, saved.tag)); $('tag').value = saved.tag; }
+  syncChips();
+  if (stats) $('stats').textContent = stats.stations.toLocaleString() + ' stations';
+  else $('stats').textContent = '';
+  search();
+}
+init();
+}
+</script>
+</body>
+</html>
