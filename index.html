@@ -64,6 +64,7 @@ svg{width:24px;height:24px;fill:currentColor}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;padding-bottom:16px}
 .st{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 8px 10px 10px;cursor:pointer;text-align:left;width:100%}
 .st:hover{border-color:var(--red)}
+.st:focus-visible{border-color:var(--red)}
 .st.playing{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
 .ic{width:52px;height:52px;border-radius:10px;background:light-dark(#f1e6e1,#2e2625);display:grid;place-items:center;overflow:hidden;font-weight:800;color:var(--red)}
 .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -437,6 +438,44 @@ $('chips').addEventListener('click', e => {
   if (![...$('tag').options].some(o => o.value === g)) $('tag').add(new Option(g, g));
   $('tag').value = $('tag').value === g ? '' : g;
   syncChips(); newSearch();
+});
+
+// ---- keyboard: arrow keys move between stations and along the button rows ----
+function focusEl(el){
+  el.focus({preventScroll: true});
+  el.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  // keep the focused card out from under the sticky player
+  const hb = document.querySelector('header').getBoundingClientRect().bottom, r = el.getBoundingClientRect();
+  if (r.top < hb + 8) window.scrollBy(0, r.top - hb - 8);
+}
+document.addEventListener('keydown', e => {
+  const k = e.key;
+  if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k) || e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target;
+  if (t.matches('input, select, textarea')) return; // arrows keep their normal job in fields
+  // along a row of buttons: language chips, genre chips, tabs
+  const row = t.closest('.chips, .tabs');
+  if (row && t.tagName === 'BUTTON' && (k === 'ArrowLeft' || k === 'ArrowRight')){
+    const bs = [...row.querySelectorAll('button')], i = bs.indexOf(t);
+    const next = bs[Math.max(0, Math.min(bs.length - 1, i + (k === 'ArrowRight' ? 1 : -1)))];
+    e.preventDefault(); focusEl(next); return;
+  }
+  const cards = [...$('list').querySelectorAll('.st')];
+  if (!cards.length) return;
+  const card = t.closest('.st');
+  if (!card){
+    // nothing selected yet: start at the playing station, or the first one
+    if (t === document.body || t === document.documentElement){
+      e.preventDefault(); focusEl($('list').querySelector('.st.playing') || cards[0]);
+    }
+    return;
+  }
+  const cols = Math.max(1, cards.filter(c => c.offsetTop === cards[0].offsetTop).length);
+  const i = cards.indexOf(card);
+  const j = i + ({ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols})[k];
+  e.preventDefault();
+  if (j >= 0 && j < cards.length) focusEl(cards[j]);
+  else if (j >= cards.length && hasMore) search(true); // at the bottom: load the next page
 });
 
 // ---- start ----
