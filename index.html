@@ -90,6 +90,8 @@ h1{white-space:nowrap}
 .dlcol{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 a.dl{text-decoration:none;white-space:nowrap}
 .dl[hidden]{display:none}
+.apknote{margin:16px 0 0;font-size:14px;line-height:1.5}
+.apknote a{color:inherit}
 dialog{border:0;border-radius:20px;padding:0;width:min(420px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35)}
 dialog::backdrop{background:rgb(0 0 0/.5)}
 .dlg{padding:22px;display:grid;gap:14px;text-align:center}
@@ -129,6 +131,7 @@ footer a{color:inherit}
 </header>
 
 <main class="wrap">
+  <p class="apknote" id="apkNote" hidden>Like it? Tap <b>Android app</b> on your Android phone to install. <a href="https://github.com/bijuramachandran-dev/radio-app" target="_blank" rel="noopener">Public code</a> · <a href="https://github.com/bijuramachandran-dev/radio-app/releases/tag/v1.0.0" target="_blank" rel="noopener">APK on GitHub</a></p>
   <div class="filters">
     <input id="q" type="search" placeholder="Search stations by name" autocomplete="off" aria-label="Search stations">
     <select id="country" aria-label="Country"><option value="">All countries</option></select>
@@ -561,7 +564,7 @@ $('copyVpa').onclick = async () => {
 // ---- Android download button: hidden on iPhone/iPad and inside the installed app ----
 const INSTALLED = matchMedia('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://');
 const IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-$('dl').hidden = IOS || INSTALLED;
+$('dl').hidden = $('apkNote').hidden = IOS || INSTALLED;
 
 // ---- installable app: register the service worker ----
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
