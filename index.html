@@ -321,10 +321,16 @@ const moreObserver = new IntersectionObserver(es => { if (es[0].isIntersecting &
 moreObserver.observe($('more'));
 
 // ---- playback ----
+const WAIT_MSG = 'Buffering… please wait a few seconds.';
+const SLOW_MSG = 'Taking longer than usual. Check your internet or try another station.';
+let slowTimer = null;
 function setStatus(text, playing){
+  clearTimeout(slowTimer);                       // any new status cancels the "taking long" warning
+  const waiting = text === WAIT_MSG;
   $('status').innerHTML = (playing ? '<span class="eq"><i></i><i></i><i></i></span>' : '') + esc(text);
-  $('playIcon').innerHTML = playing || text === 'Connecting…' ? ICON_PAUSE : ICON_PLAY;
+  $('playIcon').innerHTML = playing || waiting ? ICON_PAUSE : ICON_PLAY;
   $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+  if (waiting) slowTimer = setTimeout(() => setStatus(SLOW_MSG), 15000);
 }
 function loadHlsJs(){
   if (window.Hls) return Promise.resolve();
@@ -351,7 +357,7 @@ async function play(s){
   $('logo').innerHTML = iconHtml(s);
   const li = $('logo').querySelector('img'); if (li) li.onerror = () => { $('logo').textContent = li.dataset.i };
   $('play').disabled = false; $('favNow').disabled = false; syncFavNow();
-  setStatus('Connecting…');
+  setStatus(WAIT_MSG);
   render();
   document.title = s.name.trim() + ' · Taranga Radio';
 
@@ -381,7 +387,7 @@ function toggle(){
 function stop(){ audio.pause(); }
 
 audio.addEventListener('playing', () => setStatus('Live', true));
-audio.addEventListener('waiting', () => setStatus('Buffering…'));
+audio.addEventListener('waiting', () => setStatus(WAIT_MSG));
 audio.addEventListener('pause', () => setStatus('Paused'));
 audio.addEventListener('error', () => { if (current && !hls) setStatus('This station isn\'t responding. Try another one.') });
 if ('mediaSession' in navigator){
