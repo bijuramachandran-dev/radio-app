@@ -90,7 +90,9 @@ h1{white-space:nowrap}
 .dlcol{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 a.dl{text-decoration:none;white-space:nowrap}
 .dl[hidden]{display:none}
-.apknote{margin:16px 0 0;font-size:14px;line-height:1.5}
+.top>div:first-child{min-width:0}
+.top .tag{white-space:normal}
+.apknote{margin:-6px 0 12px;font-size:13px;line-height:1.4;text-align:right}
 .apknote a{color:inherit}
 dialog{border:0;border-radius:20px;padding:0;width:min(420px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35)}
 dialog::backdrop{background:rgb(0 0 0/.5)}
@@ -113,7 +115,8 @@ footer a{color:inherit}
 <body>
 <header>
   <div class="wrap">
-    <div class="top"><div><h1>Taranga Radio</h1><p class="tag">Stations from around the world</p></div><div class="topr"><span id="stats">Loading stations…</span><div class="dlcol"><button id="support" class="sup"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.2 5 6.6 5c2 0 3.5 1.1 4.4 2.6h2C13.9 6.1 15.4 5 17.4 5 20.8 5 23 8.3 21.5 11.8 19.5 16.4 12 21 12 21z"/></svg>Support</button><a aria-label="Download Android app" class="sup dl" id="dl" hidden href="https://github.com/bijuramachandran-dev/radio-app/releases/download/v1.0.0/Taranga-Radio-1.0.0.apk"><svg viewBox="0 0 24 24"><path d="M11 3h2v10.2l3.6-3.6L18 11l-6 6-6-6 1.4-1.4 3.6 3.6zM5 19h14v2H5z"/></svg>Android app</a></div></div></div>
+    <div class="top"><div><h1>Taranga Radio</h1><p class="tag">Stations from around the world in your language</p></div><div class="topr"><span id="stats">Loading stations…</span><div class="dlcol"><button id="support" class="sup"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.2 5 6.6 5c2 0 3.5 1.1 4.4 2.6h2C13.9 6.1 15.4 5 17.4 5 20.8 5 23 8.3 21.5 11.8 19.5 16.4 12 21 12 21z"/></svg>Support</button><a aria-label="Download Android app" class="sup dl" id="dl" hidden href="https://github.com/bijuramachandran-dev/radio-app/releases/download/v1.0.0/Taranga-Radio-1.0.0.apk"><svg viewBox="0 0 24 24"><path d="M11 3h2v10.2l3.6-3.6L18 11l-6 6-6-6 1.4-1.4 3.6 3.6zM5 19h14v2H5z"/></svg>Android app</a></div></div></div>
+    <p class="apknote" id="apkNote" hidden>Like it? Tap <b>Android app</b> on your Android phone to install. <a href="https://github.com/bijuramachandran-dev/radio-app" target="_blank" rel="noopener">Public code</a> · <a href="https://github.com/bijuramachandran-dev/radio-app/releases/tag/v1.0.0" target="_blank" rel="noopener">APK on GitHub</a></p>
     <div class="player">
       <div class="logo" id="logo">♪</div>
       <div class="ctrls">
@@ -131,7 +134,6 @@ footer a{color:inherit}
 </header>
 
 <main class="wrap">
-  <p class="apknote" id="apkNote" hidden>Like it? Tap <b>Android app</b> on your Android phone to install. <a href="https://github.com/bijuramachandran-dev/radio-app" target="_blank" rel="noopener">Public code</a> · <a href="https://github.com/bijuramachandran-dev/radio-app/releases/tag/v1.0.0" target="_blank" rel="noopener">APK on GitHub</a></p>
   <div class="filters">
     <input id="q" type="search" placeholder="Search stations by name" autocomplete="off" aria-label="Search stations">
     <select id="country" aria-label="Country"><option value="">All countries</option></select>
