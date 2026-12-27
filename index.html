@@ -86,34 +86,20 @@ h1{white-space:nowrap}
 .sup{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:20px;border:0;background:var(--on);color:var(--red);font-weight:800}
 .sup svg{width:18px;height:18px}
 @media(max-width:520px){.player{gap:8px}.logo{width:48px;height:48px;border-radius:12px;font-size:17px}.ctrls{gap:4px}.big{width:50px;height:50px}.ghost{width:40px;height:40px}}
-/* Android download button, stacked under Support */
+/* Android download button, in the header */
 .dlcol{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 a.dl{text-decoration:none;white-space:nowrap}
 .dl[hidden]{display:none}
 .top>div:first-child{min-width:0}
 .top .tag{white-space:normal}
-dialog{border:0;border-radius:20px;padding:0;width:min(420px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35)}
-dialog::backdrop{background:rgb(0 0 0/.5)}
-.dlg{padding:22px;display:grid;gap:14px;text-align:center}
-.dlg h2{margin:0;font-size:24px;line-height:1.1}
-.dlg p{margin:0;color:var(--mute);font-size:15px}
-.amts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.amts button{height:44px;min-width:64px;padding:0 12px;border-radius:22px;border:1px solid var(--line);background:var(--bg);font-weight:600}
-.amts button.on{background:var(--red);color:var(--on);border-color:var(--red)}
-#qr{justify-self:center;width:200px;height:200px;background:#fff;border-radius:12px;padding:10px;display:grid;place-items:center;color:#555;font-size:14px}
-#qr svg,#qr img{width:100%;height:100%}
-.vpa{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:600}
-.vpa code{font-size:17px;background:var(--bg);padding:8px 12px;border-radius:10px}
-.pay{display:flex;align-items:center;justify-content:center;height:52px;border-radius:26px;background:var(--red);color:var(--on);font-weight:800;text-decoration:none;font-size:17px}
-.small{font-size:13px!important}
-.x{justify-self:center;height:44px;padding:0 22px;border-radius:22px;border:1px solid var(--line);background:none;font-weight:600}
+@media(max-width:420px){.dlw{display:none}.dl>span{text-transform:capitalize}h1{font-size:clamp(26px,8vw,30px)}}
 footer a{color:inherit}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <div class="top"><div><h1>Taranga Radio</h1><p class="tag">Stations from around the world in your language</p></div><div class="topr"><span id="stats">Loading stations…</span><div class="dlcol"><button id="support" class="sup"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.2 5 6.6 5c2 0 3.5 1.1 4.4 2.6h2C13.9 6.1 15.4 5 17.4 5 20.8 5 23 8.3 21.5 11.8 19.5 16.4 12 21 12 21z"/></svg>Support</button><a aria-label="Download Android app" class="sup dl" id="dl" hidden href="https://github.com/bijuramachandran-dev/radio-app/releases/download/v1.0.0/Taranga-Radio-1.0.0.apk"><svg viewBox="0 0 24 24"><path d="M11 3h2v10.2l3.6-3.6L18 11l-6 6-6-6 1.4-1.4 3.6 3.6zM5 19h14v2H5z"/></svg>Android app</a></div></div></div>
+    <div class="top"><div><h1>Taranga Radio</h1><p class="tag">Stations from around the world in your language</p></div><div class="topr"><span id="stats">Loading stations…</span><div class="dlcol"><a aria-label="Download Android app" class="sup dl" id="dl" hidden href="https://github.com/bijuramachandran-dev/radio-app/releases/download/v1.0.0/Taranga-Radio-1.0.0.apk"><svg viewBox="0 0 24 24"><path d="M11 3h2v10.2l3.6-3.6L18 11l-6 6-6-6 1.4-1.4 3.6 3.6zM5 19h14v2H5z"/></svg><span><span class="dlw">Android </span>app</span></a></div></div></div>
     <div class="player">
       <div class="logo" id="logo">♪</div>
       <div class="ctrls">
@@ -157,21 +143,6 @@ footer a{color:inherit}
   <footer><a href="privacy.html">Privacy policy</a> · Station data from <a href="https://www.radio-browser.info" target="_blank" rel="noopener">radio-browser.info</a>, a free community directory. Some stations may be offline.</footer>
 </main>
 
-<dialog id="donate" aria-labelledby="dTitle">
-  <div class="dlg">
-    <h2 id="dTitle">Support Taranga Radio</h2>
-    <p>It's free, with no ads. If you enjoy it, a small UPI donation helps keep it running.</p>
-    <div class="amts" id="amts">
-      <button data-a="20">₹20</button><button data-a="50" class="on">₹50</button><button data-a="100">₹100</button><button data-a="250">₹250</button><button data-a="">Any amount</button>
-    </div>
-    <a class="pay" id="payLink" href="#">Pay with UPI app</a>
-    <div id="qr" aria-label="UPI QR code">Loading QR code…</div>
-    <p class="small" id="qrHint">Scan with any UPI app: Google Pay, PhonePe, Paytm, BHIM or your bank's app.</p>
-    <div class="vpa"><code id="vpa">loveradio@inhdfc</code><button class="x" id="copyVpa" style="height:40px">Copy</button></div>
-    <p class="small">Payments go directly to this UPI ID. Check the name in your UPI app before you pay. You never need to enter a PIN to receive money, so ignore any request asking for one.</p>
-    <button class="x" id="closeD">Close</button>
-  </div>
-</dialog>
 <audio id="audio" preload="none"></audio>
 
 <script>
@@ -525,40 +496,6 @@ document.addEventListener('keydown', e => {
   if (j >= 0 && j < cards.length) focusEl(cards[j]);
   else if (j >= cards.length && hasMore) search(true); // at the bottom: load the next page
 });
-
-// ---- donations (UPI) ----
-const UPI_ID = 'loveradio@inhdfc', UPI_NAME = 'Taranga Radio';
-const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-let amount = '50';
-const upiUrl = () => 'upi://pay?' + new URLSearchParams(Object.assign(
-  {pa: UPI_ID, pn: UPI_NAME, cu: 'INR', tn: 'Taranga Radio support'}, amount ? {am: amount + '.00'} : {})).toString().replace(/\+/g, '%20').replace(/%40/g, '@');
-function loadQrLib(){
-  if (window.qrcode) return Promise.resolve();
-  return new Promise((ok, fail) => {
-    const sc = document.createElement('script');
-    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
-    sc.onload = ok; sc.onerror = fail; document.head.appendChild(sc);
-  });
-}
-async function drawDonate(){
-  $('payLink').href = upiUrl();
-  $('payLink').hidden = !MOBILE; // upi:// links only open on phones
-  $('amts').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.a === amount));
-  try {
-    await loadQrLib();
-    const qr = qrcode(0, 'M'); qr.addData(upiUrl()); qr.make();
-    $('qr').innerHTML = qr.createSvgTag({cellSize: 4, margin: 0, scalable: true});
-  } catch { $('qr').textContent = 'QR code unavailable. Use the UPI ID below.'; }
-}
-$('support').onclick = () => { drawDonate(); $('donate').showModal(); };
-$('closeD').onclick = () => $('donate').close();
-$('donate').addEventListener('click', e => { if (e.target === $('donate')) $('donate').close(); }); // tap outside to close
-$('amts').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b){ amount = b.dataset.a; drawDonate(); } });
-$('copyVpa').onclick = async () => {
-  try { await navigator.clipboard.writeText(UPI_ID); $('copyVpa').textContent = 'Copied'; }
-  catch { $('copyVpa').textContent = 'Select and copy'; }
-  setTimeout(() => $('copyVpa').textContent = 'Copy', 2000);
-};
 
 // ---- Android download button: hidden on iPhone/iPad and inside the installed app ----
 const INSTALLED = matchMedia('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://');
