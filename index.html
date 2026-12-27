@@ -559,9 +559,10 @@ $('copyVpa').onclick = async () => {
   setTimeout(() => $('copyVpa').textContent = 'Copy', 2000);
 };
 
-// ---- Android download button: only in an Android browser, never inside the installed app ----
+// ---- Android download button: hidden on iPhone/iPad and inside the installed app ----
 const INSTALLED = matchMedia('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://');
-$('dl').hidden = !/Android/i.test(navigator.userAgent) || INSTALLED;
+const IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+$('dl').hidden = IOS || INSTALLED;
 
 // ---- installable app: register the service worker ----
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
