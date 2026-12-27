@@ -31,7 +31,7 @@ header{background:linear-gradient(160deg,var(--red),var(--red2));color:var(--on)
 .top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
 h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
 #stats{font-size:14px;opacity:.85}
-.player{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+.player{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:14px;align-items:center}
 .logo{width:64px;height:64px;border-radius:14px;background:rgb(255 255 255/.15);display:grid;place-items:center;overflow:hidden;font-weight:800;font-size:22px;flex:none}
 .logo img,.ic img{width:100%;height:100%;object-fit:cover}
 #now{font-size:clamp(18px,3vw,24px);font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -85,6 +85,11 @@ h1{white-space:nowrap}
 .topr{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
 .sup{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:20px;border:0;background:var(--on);color:var(--red);font-weight:800}
 .sup svg{width:18px;height:18px}
+@media(max-width:520px){.player{gap:8px}.logo{width:48px;height:48px;border-radius:12px;font-size:17px}.ctrls{gap:4px}.big{width:50px;height:50px}.ghost{width:40px;height:40px}}
+/* Android download bar: scrolls away, the player stays */
+.dl{background:var(--red2);color:var(--on);text-align:center;padding:max(10px,env(safe-area-inset-top,0px)) 16px 10px}
+.dl[hidden]{display:none}
+.dl a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:22px;background:var(--on);color:var(--red);font-weight:800;text-decoration:none}
 dialog{border:0;border-radius:20px;padding:0;width:min(420px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35)}
 dialog::backdrop{background:rgb(0 0 0/.5)}
 .dlg{padding:22px;display:grid;gap:14px;text-align:center}
@@ -104,19 +109,20 @@ footer a{color:inherit}
 </style>
 </head>
 <body>
+<div class="dl" id="dl" hidden><a href="https://github.com/bijuramachandran-dev/radio-app/releases/download/v1.0.0/Taranga-Radio-1.0.0.apk"><svg viewBox="0 0 24 24"><path d="M11 3h2v10.2l3.6-3.6L18 11l-6 6-6-6 1.4-1.4 3.6 3.6zM5 19h14v2H5z"/></svg>Download Android app</a></div>
 <header>
   <div class="wrap">
     <div class="top"><div><h1>Taranga Radio</h1><p class="tag">Stations from around the world</p></div><div class="topr"><span id="stats">Loading stations…</span><button id="support" class="sup"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.2 5 6.6 5c2 0 3.5 1.1 4.4 2.6h2C13.9 6.1 15.4 5 17.4 5 20.8 5 23 8.3 21.5 11.8 19.5 16.4 12 21 12 21z"/></svg>Support</button></div></div>
     <div class="player">
       <div class="logo" id="logo">♪</div>
+      <div class="ctrls">
+        <button class="big" id="play" aria-label="Play" disabled><svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg></button>
+        <button class="ghost" id="favNow" aria-label="Add to favourites" disabled><svg viewBox="0 0 24 24"><path d="M12 17.3 6.2 21l1.6-6.6L2.6 10l6.8-.6L12 3l2.6 6.4 6.8.6-5.2 4.4 1.6 6.6z"/></svg></button>
+      </div>
       <div>
         <div id="now">Pick a station</div>
         <div id="meta">Tap any station below to start listening</div>
         <div id="status"></div>
-      </div>
-      <div class="ctrls">
-        <button class="ghost" id="favNow" aria-label="Add to favourites" disabled><svg viewBox="0 0 24 24"><path d="M12 17.3 6.2 21l1.6-6.6L2.6 10l6.8-.6L12 3l2.6 6.4 6.8.6-5.2 4.4 1.6 6.6z"/></svg></button>
-        <button class="big" id="play" aria-label="Play" disabled><svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg></button>
       </div>
     </div>
     <div class="vol"><label for="volume">Volume</label><input type="range" id="volume" min="0" max="1" step="0.01" value="0.8"></div>
@@ -552,6 +558,10 @@ $('copyVpa').onclick = async () => {
   catch { $('copyVpa').textContent = 'Select and copy'; }
   setTimeout(() => $('copyVpa').textContent = 'Copy', 2000);
 };
+
+// ---- Android download button: only in an Android browser, never inside the installed app ----
+const INSTALLED = matchMedia('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://');
+$('dl').hidden = !/Android/i.test(navigator.userAgent) || INSTALLED;
 
 // ---- installable app: register the service worker ----
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
