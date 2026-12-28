@@ -1,0 +1,1 @@
+(function(){const key="taranga-webos-v1";window.Store={read:function(){try{return JSON.parse(localStorage.getItem(key))||{favorites:[],recent:[]}}catch(e){return{favorites:[],recent:[]}}},write:function(v){try{localStorage.setItem(key,JSON.stringify(v))}catch(e){}}}})();
