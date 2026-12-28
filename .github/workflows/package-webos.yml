@@ -54,7 +54,7 @@ jobs:
       - name: Upload TV test package
         uses: actions/upload-artifact@v4
         with:
-          name: taranga-radio-webos-1.1.0
+          name: taranga-radio-webos-1.1.1
           path: dist/*.ipk
           if-no-files-found: error
           retention-days: 30

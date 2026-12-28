@@ -1,6 +1,6 @@
 # Taranga Radio for LG webOS TV
 
-Version 1.1.0 · app ID `com.taranga.radio`
+Version 1.1.1 · app ID `com.taranga.radio`
 
 This TV app is separate from the existing GitHub Pages website. It lives entirely under `webos/`; the root website and its workflow are not part of the TV app.
 
@@ -37,11 +37,11 @@ The SM8600PTA product family is specified as webOS 4.5. Its 05.50.00 software nu
 3. Open Developer Mode on the TV and enable **Dev Mode Status**. Enable **Key Server** as well if shown.
 4. Note the TV IP address displayed by Developer Mode.
 5. On the PC, install the webOS CLI. Register the TV using `ares-setup-device` (choose add; profile `tv`; device IP from the TV; port `9922`; username `prisoner`). Follow the CLI's prompts for key registration.
-6. Download the `taranga-radio-webos-1.1.0` artifact from the successful **Build Taranga Radio webOS package** workflow run in GitHub Actions and extract the `.ipk`.
+6. Download the `taranga-radio-webos-1.1.1` artifact from the successful **Build Taranga Radio webOS package** workflow run in GitHub Actions and extract the `.ipk`.
 7. Install and launch:
 
 ```bash
-ares-install --device sm8600 ./com.taranga.radio_1.1.0_all.ipk
+ares-install --device sm8600 ./com.taranga.radio_1.1.1_all.ipk
 ares-launch --device sm8600 com.taranga.radio
 ```
 
