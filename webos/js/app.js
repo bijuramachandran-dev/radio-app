@@ -152,6 +152,7 @@
       arr=(view==="favorites"?state.favorites:state.recent).slice(0);
       arr=arr.map(decorate);
       if(q)arr=arr.filter(function(x){return matchesQuery(x,q);});
+      return arr;
     }else{
       for(i=0;i<CATALOG.length;i++){
         s=CATALOG[i];
@@ -248,12 +249,16 @@
   }
   function toggleFavourite(s){
     if(!s)return;
+    var active=document.activeElement,focusType="",focusIndex="";
+    if(active&&active.hasAttribute("data-favorite-index")){focusType="favorite";focusIndex=active.getAttribute("data-favorite-index");}
+    else if(active&&active.hasAttribute("data-station-index")){focusType="station";focusIndex=active.getAttribute("data-station-index");}
     var out=[],found=false,i;
     for(i=0;i<state.favorites.length;i++){
       if(state.favorites[i].stationuuid===s.stationuuid){found=true;}else{out.push(state.favorites[i]);}
     }
     if(!found){out.unshift(s);toast("Added to favourites");}else{toast("Removed from favourites");}
     state.favorites=out;persist();render();
+    if(focusType){var restore=document.querySelector('[data-'+(focusType==="favorite"?"favorite":"station")+'-index="'+focusIndex+'"]');if(restore)restore.focus();}
     if(current&&current.stationuuid===s.stationuuid){$("nowFavorite").className="now-favorite focusable"+(isFavourite(s.stationuuid)?" on":"");$("nowFavorite").textContent=isFavourite(s.stationuuid)?"★":"☆";}
   }
   function updatePlayer(){
@@ -279,7 +284,10 @@
     var p;
     try{p=audio.play();}catch(e){toast("The TV could not start this stream");return;}
     if(p&&p.then){p.then(function(){isPlaying=true;syncPlayback();}).catch(function(){isPlaying=false;syncPlayback();toast("Stream unavailable. Try another station.");});}
+    var focusedIndex=-1,active=document.activeElement;
+    if(active&&active.hasAttribute("data-station-index"))focusedIndex=Number(active.getAttribute("data-station-index"));
     render();
+    if(focusedIndex>=0){var restore=document.querySelector('[data-station-index="'+focusedIndex+'"]');if(restore)restore.focus();}
   }
   function syncPlayback(){
     $("playButton").textContent=isPlaying?"Ⅱ":"▶";
@@ -296,10 +304,13 @@
     audio.pause();audio.removeAttribute("src");audio.load();isPlaying=false;syncPlayback();toast("Playback stopped");
   }
   function onlineSearch(append){
+    if(view==="countries"||view==="genres"||view==="favorites"||view==="recent"){view="discover";filters.language="";filters.countrycode="";filters.tag="";}
+    if(view==="india"&&!filters.language)filters.countrycode="IN";
     if(!append){onlineMode=true;onlineStations=[];onlineOffset=0;onlineHasMore=false;}
     var token=++requestToken,params={
       name:filters.name,countrycode:filters.countrycode,tag:filters.tag,language:filters.language,sort:sortMode
     };
+    if(view==="india"&&filters.language==="other"){params.language="";params.countrycode="IN";}
     $("statusText").textContent="Connecting to the live radio directory…";
     $("sourceText").textContent="SEARCHING ONLINE";
     $("loadMore").textContent="LOADING…";
@@ -321,7 +332,9 @@
   }
   function loadMore(){
     if(onlineMode){onlineSearch(true);return;}
+    var oldCount=visibleStations.length;
     shownCount+=30;renderStations();
+    if(visibleStations.length>oldCount){var more=document.querySelector('[data-station-index="'+oldCount+'"]');if(more)more.focus();}
   }
   function randomStation(){
     var list=onlineMode?onlineStations:getLocalResults();
@@ -370,7 +383,7 @@
   }
   function remoteKey(e){
     var k=e.keyCode||e.which,tag=(document.activeElement&&document.activeElement.tagName)||"";
-    if(k===461||k===8){e.preventDefault();backAction();return;}
+    if(k===461||(k===8&&tag!=="INPUT"&&tag!=="TEXTAREA")){e.preventDefault();backAction();return;}
     if(k===37||k===38||k===39||k===40){
       if(tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA")return;
       e.preventDefault();
@@ -389,13 +402,20 @@
     navButtons[n].addEventListener("click",function(){changeView(this.getAttribute("data-view"));});
   }
   $("filterRail").addEventListener("click",function(e){
-    var t=e.target;
-    while(t&&t!==this&&!t.getAttribute("data-language")&&!t.getAttribute("data-genre")&&!t.getAttribute("data-chip-language")&&!t.getAttribute("data-chip-genre")&&!t.getAttribute("data-clear-chip"))t=t.parentNode;
-    if(!t||t===this)return;
-    if(t.hasAttribute("data-language")){filters.language=t.getAttribute("data-language");}
-    else if(t.hasAttribute("data-genre")){filters.tag=t.getAttribute("data-genre");}
-    else if(t.hasAttribute("data-clear-chip")){filters.tag="";}
+    var t=e.target,kind="",value="";
+    while(t&&t!==this){
+      if(t.hasAttribute("data-language")){kind="language";value=t.getAttribute("data-language");break;}
+      if(t.hasAttribute("data-genre")){kind="genre";value=t.getAttribute("data-genre");break;}
+      t=t.parentNode;
+    }
+    if(!kind)return;
+    if(kind==="language")filters.language=value;
+    if(kind==="genre")filters.tag=value;
     resetToLocal();
+    var chips=document.querySelectorAll("#filterRail button"),i;
+    for(i=0;i<chips.length;i++){
+      if((kind==="language"&&chips[i].getAttribute("data-language")===value)||(kind==="genre"&&chips[i].getAttribute("data-genre")===value)){chips[i].focus();break;}
+    }
   });
   $("stationGrid").addEventListener("click",function(e){
     var t=e.target,star=null,card=null;
