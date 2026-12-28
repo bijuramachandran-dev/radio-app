@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taranga Radio</title>
+<link rel="stylesheet" href="css/tv.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">T</span><span>TARANGA <b>RADIO</b></span></div>
+    <div class="eyebrow">LIVE RADIO · A WORLD OF SOUND</div>
+    <div class="top-actions"><span id="connection">READY TO EXPLORE</span></div>
+  </header>
+  <main>
+    <aside class="sidebar">
+      <div class="nav-label">YOUR LIBRARY</div>
+      <button class="nav active" data-view="discover">⌕ <span>Discover</span></button>
+      <button class="nav" data-view="india">◉ <span>India & Languages</span></button>
+      <button class="nav" data-view="countries">◎ <span>Countries</span></button>
+      <button class="nav" data-view="favorites">♡ <span>Favourites</span></button>
+      <button class="nav" data-view="recent">◷ <span>Recently Played</span></button>
+      <div class="sidebar-note"><div class="pulse"></div><span>Streaming directly<br>from radio stations</span></div>
+    </aside>
+    <section class="content">
+      <div class="hero">
+        <div><div class="eyebrow accent">YOUR WORLD. YOUR SOUND.</div><h1>Find your<br><em>frequency.</em></h1><p>Explore live radio from India and around the world.</p></div>
+        <div class="hero-orb"><div class="orb-ring"></div><div class="orb-core">♫</div></div>
+      </div>
+      <div class="section-head"><div><div class="eyebrow">CURATED FOR YOU</div><h2 id="heading">Explore stations</h2></div><div class="tools"><input id="search" type="search" placeholder="Search stations…" aria-label="Search stations"><button id="searchBtn">SEARCH</button></div></div>
+      <div id="status" class="status">Loading stations…</div>
+      <div id="stations" class="stations" aria-live="polite"></div>
+    </section>
+  </main>
+  <footer class="player">
+    <div class="now-playing"><div class="cover" id="cover">♫</div><div><div class="eyebrow">NOW PLAYING</div><strong id="nowName">Choose a station</strong><small id="nowCountry">Your next discovery starts here</small></div></div>
+    <div class="play-controls"><button id="playPause" class="play" aria-label="Play or pause">▶</button><div id="playState">NOT PLAYING</div></div>
+    <div class="volume">LIVE STREAM <span class="equalizer">▂ ▅ ▃ ▆ ▄</span></div>
+  </footer>
+</div>
+<audio id="audio"></audio>
+<script src="js/storage.js"></script><script src="js/radio-api.js"></script><script src="js/app.js"></script>
+</body></html>
