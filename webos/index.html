@@ -2,43 +2,99 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Taranga Radio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090e18">
+<title>Taranga Radio · Live stations</title>
 <link rel="stylesheet" href="css/tv.css">
 </head>
 <body>
-<div class="app">
+<div class="app-shell">
   <header class="topbar">
-    <div class="brand"><span class="brand-mark">T</span><span>TARANGA <b>RADIO</b></span></div>
-    <div class="eyebrow">LIVE RADIO · A WORLD OF SOUND</div>
-    <div class="top-actions"><span id="connection">READY TO EXPLORE</span></div>
+    <div class="brand">
+      <div class="brand-mark">♫</div>
+      <div><div class="brand-name">TARANGA <b>RADIO</b></div><div class="brand-caption">A WORLD OF SOUND</div></div>
+    </div>
+    <div class="header-center"><span class="live-dot"></span><span>LIVE RADIO · DIRECT FROM THE STATION</span></div>
+    <div class="header-stats"><strong id="stationCount">10,000+</strong><span>STATIONS</span></div>
   </header>
-  <main>
+
+  <div class="main-layout">
     <aside class="sidebar">
-      <div class="nav-label">YOUR LIBRARY</div>
-      <button class="nav active" data-view="discover">⌕ <span>Discover</span></button>
-      <button class="nav" data-view="india">◉ <span>India & Languages</span></button>
-      <button class="nav" data-view="countries">◎ <span>Countries</span></button>
-      <button class="nav" data-view="favorites">♡ <span>Favourites</span></button>
-      <button class="nav" data-view="recent">◷ <span>Recently Played</span></button>
-      <div class="sidebar-note"><div class="pulse"></div><span>Streaming directly<br>from radio stations</span></div>
-    </aside>
-    <section class="content">
-      <div class="hero">
-        <div><div class="eyebrow accent">YOUR WORLD. YOUR SOUND.</div><h1>Find your<br><em>frequency.</em></h1><p>Explore live radio from India and around the world.</p></div>
-        <div class="hero-orb"><div class="orb-ring"></div><div class="orb-core">♫</div></div>
+      <div class="side-label">EXPLORE</div>
+      <button class="nav-item focusable active" data-view="discover"><span class="nav-icon">⌕</span><span>Discover</span></button>
+      <button class="nav-item focusable" data-view="india"><span class="nav-icon">◉</span><span>India & Languages</span></button>
+      <button class="nav-item focusable" data-view="countries"><span class="nav-icon">◎</span><span>Countries</span></button>
+      <button class="nav-item focusable" data-view="genres"><span class="nav-icon">♫</span><span>Genres</span></button>
+      <div class="side-divider"></div>
+      <div class="side-label">YOUR LIBRARY</div>
+      <button class="nav-item focusable" data-view="favorites"><span class="nav-icon">☆</span><span>Favourites</span><span class="nav-count" id="favCount">0</span></button>
+      <button class="nav-item focusable" data-view="recent"><span class="nav-icon">◷</span><span>Recently Played</span></button>
+      <div class="sidebar-footer">
+        <div class="sidebar-pulse"></div>
+        <div><strong>DIRECT STREAMING</strong><small>Audio comes from each<br>radio station's own stream.</small></div>
       </div>
-      <div class="section-head"><div><div class="eyebrow">CURATED FOR YOU</div><h2 id="heading">Explore stations</h2></div><div class="tools"><input id="search" type="search" placeholder="Search stations…" aria-label="Search stations"><button id="searchBtn">SEARCH</button></div></div>
-      <div id="status" class="status">Loading stations…</div>
-      <div id="stations" class="stations" aria-live="polite"></div>
-    </section>
-  </main>
-  <footer class="player">
-    <div class="now-playing"><div class="cover" id="cover">♫</div><div><div class="eyebrow">NOW PLAYING</div><strong id="nowName">Choose a station</strong><small id="nowCountry">Your next discovery starts here</small></div></div>
-    <div class="play-controls"><button id="playPause" class="play" aria-label="Play or pause">▶</button><div id="playState">NOT PLAYING</div></div>
-    <div class="volume">LIVE STREAM <span class="equalizer">▂ ▅ ▃ ▆ ▄</span></div>
+    </aside>
+
+    <main class="stage">
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow" id="heroEyebrow">DISCOVER SOMETHING NEW</div>
+          <h1 id="heroTitle">Find your <em>frequency.</em></h1>
+          <p id="heroSubtitle">Thousands of live stations. One place to explore.</p>
+        </div>
+        <div class="hero-art" aria-hidden="true"><div class="hero-ring ring-one"></div><div class="hero-ring ring-two"></div><div class="hero-note">♫</div><div class="hero-spark spark-one"></div><div class="hero-spark spark-two"></div></div>
+      </section>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="search-icon">⌕</span>
+          <input class="focusable" id="searchInput" type="text" autocomplete="off" placeholder="Search station names…" aria-label="Search station names">
+          <button class="clear-search focusable" id="clearSearch" aria-label="Clear search">×</button>
+        </div>
+        <select class="sort-select focusable" id="sortSelect" aria-label="Sort stations">
+          <option value="clickcount">Most popular</option>
+          <option value="votes">Most voted</option>
+          <option value="name">Station name</option>
+          <option value="bitrate">Highest bitrate</option>
+        </select>
+        <button class="live-search-btn focusable" id="onlineSearch">LIVE DIRECTORY <span>↗</span></button>
+      </div>
+
+      <div class="section-heading">
+        <div><div class="eyebrow" id="sectionEyebrow">CURATED FOR YOU</div><h2 id="sectionTitle">Explore stations</h2></div>
+        <div class="section-hint" id="sectionHint">Choose a station to start listening</div>
+      </div>
+
+      <div class="filter-rail" id="filterRail"></div>
+      <div class="status-row"><div id="statusText">Loading your station guide…</div><div id="sourceText">OFFLINE CATALOGUE</div></div>
+
+      <div class="results-scroller" id="resultsScroller">
+        <div class="station-grid" id="stationGrid"></div>
+        <div class="collection-grid" id="collectionGrid" hidden></div>
+        <div class="empty-state" id="emptyState" hidden></div>
+        <div class="load-more-wrap"><button class="load-more focusable" id="loadMore" hidden>LOAD MORE STATIONS <span>↓</span></button></div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="player-bar">
+    <div class="now-playing">
+      <div class="now-art" id="nowArt">♫</div>
+      <div class="now-copy"><div class="eyebrow">NOW PLAYING</div><strong id="nowName">Choose a station</strong><small id="nowMeta">Your next discovery starts here</small></div>
+      <button class="now-favorite focusable" id="nowFavorite" aria-label="Add current station to favourites" disabled>☆</button>
+    </div>
+    <div class="player-center">
+      <button class="player-button stop-button focusable" id="stopButton" aria-label="Stop playback">■</button>
+      <button class="player-button play-button focusable" id="playButton" aria-label="Play or pause">▶</button>
+      <div class="player-state"><span class="player-live-dot" id="playerDot"></span><span id="playState">READY</span></div>
+    </div>
+    <div class="player-right"><div class="key-hints"><span class="key red"></span> FAV <span class="key green"></span> SAVED <span class="key yellow"></span> PLAY/PAUSE <span class="key blue"></span> RANDOM</div><div class="player-volume">LIVE STREAM <span class="wave">▂ ▅ ▃ ▆ ▄</span></div></div>
   </footer>
+  <div class="toast" id="toast" aria-live="polite"></div>
 </div>
-<audio id="audio"></audio>
-<script src="js/storage.js"></script><script src="js/radio-api.js"></script><script src="js/app.js"></script>
-</body></html>
+<audio id="radioAudio" preload="none"></audio>
+<script src="js/storage.js"></script>
+<script src="js/radio-api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

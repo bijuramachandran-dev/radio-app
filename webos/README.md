@@ -1,26 +1,72 @@
-# Taranga Radio — LG webOS TV starter
+# Taranga Radio for LG webOS TV
 
-This is a separate TV-oriented web app scaffold. It is intentionally placed under `webos/`; the existing website at the repository root is not changed.
+Version 1.1.0 · app ID `com.taranga.radio`
 
-## Target
-- 1920 × 1080 logical app canvas (for a 4K TV panel)
-- Remote-friendly, large focus targets and keyboard navigation
-- HTML5 audio plays station stream URLs directly; no audio is hosted or relayed by this app
-- Radio Browser directory API for station discovery
+This TV app is separate from the existing GitHub Pages website. It lives entirely under `webos/`; the root website and its workflow are not part of the TV app.
 
-## Package and test
-Install the current LG webOS CLI on a computer, open this folder, register your TV as a device, then package and install the app using the CLI commands documented by LG for your installed CLI version. Typical commands are:
+## Features in this test build
+
+- Full remote-control navigation using the LG directional keys and OK.
+- Back key handling that closes the search field / returns to Discover without stopping live audio.
+- Four colour-key shortcuts where available: Red = favourite current station, Green = favourites, Yellow = play/pause, Blue = play a random station.
+- Local catalogue of 10,384 radio station entries, with search and sorting.
+- Country browsing, genre browsing, India and Indian-language filters.
+- Favourites and recently played stations persisted locally on the TV.
+- Direct HTML5 audio playback, including HLS streams supported by the TV platform.
+- Live Radio Browser search as an optional online fallback.
+
+The app indexes station metadata and connects to each broadcaster's supplied stream URL. It does not host, record, cache, or relay audio.
+
+## Build the IPK
+
+The branch has a GitHub Actions workflow at `.github/workflows/package-webos.yml`. Every push that changes `webos/` on `feature/lg-webos-tv` runs LG's webOS CLI packaging process and uploads an IPK as a 30-day workflow artifact.
+
+To build on a computer instead:
+
+1. Install Node.js 16.20.2 and npm.
+2. Run `npm install -g @webos-tools/cli`.
+3. Run `ares-package --check webos`.
+4. Run `ares-package --no-minify --outdir dist webos`.
+
+## Install and test on the SM8600PTA
+
+The SM8600PTA product family is specified as webOS 4.5. Its 05.50.00 software number is a firmware version, not the webOS platform version. The app uses a 1920x1080 logical UI canvas, which is the supported graphics resolution on UHD webOS TVs.
+
+1. Connect the TV and your Windows PC to the same home network.
+2. On the TV, open LG Content Store, install **Developer Mode**, then sign in using your LG Developer account.
+3. Open Developer Mode on the TV and enable **Dev Mode Status**. Enable **Key Server** as well if shown.
+4. Note the TV IP address displayed by Developer Mode.
+5. On the PC, install the webOS CLI. Register the TV using `ares-setup-device` (choose add; profile `tv`; device IP from the TV; port `9922`; username `prisoner`). Follow the CLI's prompts for key registration.
+6. Download the `taranga-radio-webos-1.1.0` artifact from the successful **Build Taranga Radio webOS package** workflow run in GitHub Actions and extract the `.ipk`.
+7. Install and launch:
 
 ```bash
-ares-package .
-ares-install --device <device-name> <generated-ipk>
-ares-launch --device <device-name> com.taranga.radio
-ares-log --device <device-name>
+ares-install --device sm8600 ./com.taranga.radio_1.1.0_all.ipk
+ares-launch --device sm8600 com.taranga.radio
 ```
 
-On the TV, enable Developer Mode and Key Server in the Developer Mode app (availability can vary by region), then register the device IP and key with the CLI.
+Replace `sm8600` with the device name you registered and use the exact IPK filename from the artifact.
 
-## Current status and limitations
-This is a first TV UI scaffold, not yet a complete migration of every feature from the browser version. Favourites/recent playback storage is wired locally, but this starter does not yet include the full genre/country browse experience, HLS playback fallback, station artwork, or a merged offline station catalogue. Test streams and focus behaviour on the actual SM8600PTA before release. The TV's firmware version is not the same as its webOS platform version; confirm the latter in TV Information.
+For logs:
 
-Review station-directory and broadcaster terms before commercial distribution. The app indexes station metadata and connects directly to the stream URL; it does not guarantee rights to stream, logos, or use of station content in every territory.
+```bash
+ares-log --device sm8600
+```
+
+## Remote-control test checklist
+
+- Open Discover, then move through the rail, search field, genre chips, station cards and player controls with the arrow keys.
+- Press OK on a station to start playback.
+- Press Red to save/remove the current station from favourites.
+- Press Green to open favourites; press Yellow to pause/resume; press Blue to play a random station.
+- Open India & Languages and select Malayalam, Tamil, Hindi, or another language.
+- Open Countries, select a country, then play a station.
+- Open Genres and select a genre.
+- Reopen the app and confirm favourites/recent stations remain.
+- Test multiple streams, including an HLS station; some third-party stations may be offline or block particular regions/devices.
+
+## Compatibility note
+
+LG documents 1920x1080 as the graphics resolution for UHD TV apps and documents the Magic Remote keys as Left 37, Up 38, Right 39, Down 40, OK 13, Back 461, and colour keys Red 403, Green 404, Yellow 405, Blue 406. This build listens for those key codes.
+
+This is a developer-mode test package, not an LG Apps Store submission. It has not yet been launched on your physical TV, so please report any remote keys, audio streams, or visual layout issues you observe during testing.
