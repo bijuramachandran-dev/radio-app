@@ -21,20 +21,31 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: feature/lg-webos-tv
-      - name: Set up Node.js supported by LG CLI
+      - name: Set up Node.js for current webOS CLI
         uses: actions/setup-node@v4
         with:
-          node-version: "16.20.2"
+          node-version: "22"
       - name: Install LG webOS CLI
         run: npm install --global @webos-tools/cli
-      - name: Verify package metadata
+      - name: Verify app manifest and required files
         run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          app = Path("webos")
+          info = json.loads((app / "appinfo.json").read_text())
+          assert (app / info["main"]).is_file(), "main page missing"
+          assert (app / info["icon"]).is_file(), "icon missing"
+          assert (app / info["largeIcon"]).is_file(), "large icon missing"
+          catalog = json.loads((app / "data" / "stations.json").read_text())
+          assert len(catalog.get("stations", [])) > 1000, "station catalogue incomplete"
+          print("Manifest and station catalogue validated:", len(catalog["stations"]), "stations")
+          PY
           ares --version
-          ares-package --check webos
-      - name: Create IPK package
+      - name: Package IPK
         run: |
           mkdir -p dist
-          ares-package --no-minify --outdir dist webos
+          ares-package --no-minify -o dist webos
           test -n "$(find dist -maxdepth 1 -type f -name '*.ipk' -print -quit)"
       - name: Inspect generated package
         run: |
