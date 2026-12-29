@@ -362,7 +362,6 @@
   }
   function moveFocus(direction){
     var nodes=focusables(),from=document.activeElement,i,n,fr,nr,dx,dy,primary,secondary,score,best=null,bestScore=Infinity;
-    if(from&&(/INPUT|SELECT|TEXTAREA/.test(from.tagName)))return;
     if(!from||nodes.indexOf(from)<0){if(nodes.length)nodes[0].focus();return;}
     fr=from.getBoundingClientRect();
     var fx=fr.left+fr.width/2,fy=fr.top+fr.height/2;
@@ -385,7 +384,10 @@
     var k=e.keyCode||e.which,tag=(document.activeElement&&document.activeElement.tagName)||"";
     if(k===461||(k===8&&tag!=="INPUT"&&tag!=="TEXTAREA")){e.preventDefault();backAction();return;}
     if(k===37||k===38||k===39||k===40){
-      if(tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA")return;
+      var el=document.activeElement;
+      // Search box: left/right move the text cursor until it reaches an end. Sort menu: up/down change the option.
+      if(tag==="INPUT"&&((k===37&&el.selectionStart>0)||(k===39&&el.selectionEnd<el.value.length)))return;
+      if(tag==="SELECT"&&(k===38||k===40))return;
       e.preventDefault();
       moveFocus(k===37?"left":k===38?"up":k===39?"right":"down");return;
     }
