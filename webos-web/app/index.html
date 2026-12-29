@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#c8302a">
+<title>Taranga Radio: stations from around the world</title>
+<meta name="description" content="Taranga Radio: listen to thousands of live radio stations from around the world, with a section for Indian languages. Free, no sign-up.">
+<style>
+:root{
+  --bg:#151212;--ink:#f3ece9;--mute:#ab9f9b;
+  --card:#211b1a;--line:#332b29;
+  --red:#c8302a;--red2:#9e211c;--on:#fff6f2;--acc:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom,0)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* player band */
+header{background:linear-gradient(160deg,var(--red),var(--red2));color:var(--on);padding:max(18px,env(safe-area-inset-top,0px)) 0 26px;position:sticky;top:0;z-index:5;box-shadow:0 6px 20px rgb(0 0 0/.18)}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+#stats{font-size:14px;opacity:.85}
+.player{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:14px;align-items:center}
+.logo{width:64px;height:64px;border-radius:14px;background:rgb(255 255 255/.15);display:grid;place-items:center;overflow:hidden;font-weight:800;font-size:22px;flex:none}
+.logo img,.ic img{width:100%;height:100%;object-fit:cover}
+#now{font-size:clamp(18px,3vw,24px);font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#meta{font-size:14px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status{font-size:14px;margin-top:2px;min-height:21px;display:flex;align-items:center;gap:8px}
+.ctrls{display:flex;align-items:center;gap:8px}
+.big{width:60px;height:60px;border-radius:50%;border:0;background:var(--on);color:var(--red);display:grid;place-items:center;box-shadow:0 4px 12px rgb(0 0 0/.25)}
+.big:disabled{opacity:.5;cursor:default}
+.ghost{width:44px;height:44px;border-radius:50%;border:0;background:rgb(255 255 255/.14);color:var(--on);display:grid;place-items:center}
+.ghost.on{color:var(--acc)}
+svg{width:24px;height:24px;fill:currentColor}
+.vol{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px}
+#volume{flex:1;max-width:260px;accent-color:var(--acc);height:44px}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:14px}
+.eq i{width:3px;background:var(--acc);height:30%;animation:eq .9s infinite ease-in-out}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{50%{height:100%}}
+@media(prefers-reduced-motion:reduce){.eq i{animation:none;height:70%}}
+
+/* filters */
+.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin:20px 0 12px}
+.filters input,.filters select{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+@media(max-width:760px){.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#q{grid-column:1/-1}#sort{grid-column:1/-1}}
+.tabs{display:flex;gap:6px;margin:4px 0 10px;flex-wrap:wrap}
+.tabs button{height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.chips button{flex:none;height:38px;padding:0 14px;border-radius:19px;border:0;background:#2a2221;font-size:15px}
+.chips button.on{background:var(--red);color:var(--on)}
+.chips small{opacity:.7;margin-left:6px;font-size:13px}
+#langs button{height:44px;font-weight:600}
+
+/* list */
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;padding-bottom:16px}
+.st{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 8px 10px 10px;cursor:pointer;text-align:left;width:100%}
+.st:hover{border-color:var(--red)}
+.st:focus-visible{border-color:var(--red)}
+.st.playing{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+.ic{width:52px;height:52px;border-radius:10px;background:#2e2625;display:grid;place-items:center;overflow:hidden;font-weight:800;color:var(--red)}
+.nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.star{width:44px;height:44px;border:0;background:none;color:var(--mute);border-radius:50%;display:grid;place-items:center}
+.star.on{color:var(--red)}
+.more{display:block;margin:6px auto 40px;height:48px;padding:0 28px;border-radius:24px;border:0;background:var(--ink);color:var(--bg);font-weight:600}
+.empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:40px 0}
+footer{color:var(--mute);font-size:13px;padding:0 0 32px}
+h1{white-space:nowrap}
+.tag{margin:4px 0 0;font-size:15px;opacity:.9;white-space:nowrap}
+@media(max-width:400px){.tag{font-size:13px}.sup{padding:0 12px}}
+@media(max-width:520px){#stats{display:none}}
+.topr{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.sup{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:20px;border:0;background:var(--on);color:var(--red);font-weight:800}
+.sup svg{width:18px;height:18px}
+@media(max-width:520px){.player{gap:8px}.logo{width:48px;height:48px;border-radius:12px;font-size:17px}.ctrls{gap:4px}.big{width:50px;height:50px}.ghost{width:40px;height:40px}}
+/* Android download button, in the header */
+.dlcol{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+a.dl{text-decoration:none;white-space:nowrap}
+.dl[hidden]{display:none}
+.top>div:first-child{min-width:0}
+.top .tag{white-space:normal}
+@media(max-width:420px){.dlw{display:none}.dl>span{text-transform:capitalize}h1{font-size:clamp(26px,8vw,30px)}}
+footer a{color:inherit}
+</style>
+<link rel="stylesheet" href="tv.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><div><h1>Taranga Radio</h1><p class="tag">Stations from around the world in your language</p></div><div class="topr"><span id="stats">Loading stations…</span></div></div>
+    <div class="player">
+      <div class="logo" id="logo">♪</div>
+      <div class="ctrls">
+        <button class="big" id="play" aria-label="Play" disabled><svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg></button>
+        <button class="ghost" id="favNow" aria-label="Add to favourites" disabled><svg viewBox="0 0 24 24"><path d="M12 17.3 6.2 21l1.6-6.6L2.6 10l6.8-.6L12 3l2.6 6.4 6.8.6-5.2 4.4 1.6 6.6z"/></svg></button>
+      </div>
+      <div>
+        <div id="now">Pick a station</div>
+        <div id="meta">Choose a station and press OK</div>
+        <div id="status"></div>
+      </div>
+    </div>
+    <div class="vol"><label for="volume">Volume</label><input type="range" id="volume" min="0" max="1" step="0.01" value="0.8"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="filters">
+    <input id="q" type="search" placeholder="Search stations by name" autocomplete="off" aria-label="Search stations">
+    <select id="country" aria-label="Country"><option value="">All countries</option></select>
+    <select id="tag" aria-label="Genre"><option value="">All genres</option></select>
+    <select id="sort" aria-label="Sort">
+      <option value="clickcount">Most popular</option>
+      <option value="votes">Most voted</option>
+      <option value="clicktrend">Trending</option>
+      <option value="name">Name A–Z</option>
+      <option value="bitrate">Best quality</option>
+    </select>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-browse" aria-selected="true">Browse</button>
+    <button role="tab" id="t-india" aria-selected="false">Indian languages</button>
+    <button role="tab" id="t-favs" aria-selected="false">Favourites</button>
+    <button role="tab" id="t-recent" aria-selected="false">Recently played</button>
+  </div>
+  <div class="chips" id="langs" hidden></div>
+  <div class="chips" id="chips"></div>
+  <div id="list"></div>
+  <button class="more" id="more" hidden>Load more</button>
+  <button class="more" id="online" hidden>Search all stations online</button>
+  <footer>Station data from radio-browser.info. Some stations may be offline. Red: favourite · Green: favourites · Yellow: play/pause · Blue: random</footer>
+</main>
+
+<audio id="audio" preload="none"></audio>
+
+<script src="app.js"></script>
+<script src="remote.js"></script>
+</body>
+</html>

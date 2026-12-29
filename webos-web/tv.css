@@ -1,0 +1,27 @@
+/* TV overrides: webOS 4.x has no CSS grid, flex gap, sticky, clamp() or :focus-visible */
+body{font-size:18px;overflow-x:hidden}
+.wrap{max-width:none;padding-left:64px;padding-right:64px}
+header{position:fixed;left:0;right:0;top:0;padding:24px 0 20px}
+h1{font-size:38px}
+.vol,.sup,.dlcol{display:none}
+.player{display:flex;align-items:center}
+.player>*{margin-right:18px}
+.player>div:last-child{flex:1}
+.logo,.ic,.big,.ghost,.star{display:flex;align-items:center;justify-content:center}
+.ctrls>*{margin-right:10px}
+.filters{display:flex;margin:20px 0 12px}
+.filters>*{flex:1;margin-right:12px}
+.filters #q{flex:2}
+.filters>*:last-child{margin-right:0}
+.tabs button{margin:0 8px 0 0}
+.chips{flex-wrap:wrap;overflow:visible}
+.chips button{margin:0 8px 8px 0}
+#list{display:flex;flex-wrap:wrap;margin-right:-14px}
+.st{display:flex;align-items:center;width:calc(25% - 14px);margin:0 14px 14px 0}
+.st>.ic{flex:none;margin-right:12px}
+.st>div:nth-child(2){flex:1}
+.st>.star{flex:none}
+.empty{width:100%}
+button:focus,input:focus,select:focus,.st:focus{outline:4px solid #ffd23f;outline-offset:2px}
+/* the TV ignores flex gap; zero it so spacing comes from margins only */
+#list,.player,.ctrls,.filters,.tabs,.chips,.st{gap:0}

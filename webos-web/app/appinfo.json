@@ -1,0 +1,14 @@
+{
+  "id": "com.taranga.radio",
+  "version": "1.2.0",
+  "vendor": "Taranga Radio",
+  "type": "web",
+  "main": "index.html",
+  "title": "Taranga Radio",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "appDescription": "Live radio from India and around the world",
+  "requiredACG": []
+}
