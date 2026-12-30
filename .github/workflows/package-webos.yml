@@ -5,7 +5,7 @@ on:
     branches:
       - feature/lg-webos-tv
     paths:
-      - "webos/**"
+      - "webos-web/**"
       - ".github/workflows/package-webos.yml"
   workflow_dispatch:
 
@@ -14,38 +14,43 @@ permissions:
 
 jobs:
   package:
-    name: Build LG webOS IPK
+    name: Build LG webOS 1.2.1 IPK
     runs-on: ubuntu-22.04
     steps:
       - name: Check out TV branch
         uses: actions/checkout@v4
         with:
           ref: feature/lg-webos-tv
-      - name: Set up Node.js for current webOS CLI
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Build TV app from web app source
+        working-directory: webos-web
+        run: |
+          npm install --no-save esbuild
+          node build.js
       - name: Install LG webOS CLI
         run: npm install --global @webos-tools/cli
-      - name: Verify app manifest and required files
+      - name: Validate generated app
         run: |
           python3 - <<'PY'
           import json
           from pathlib import Path
-          app = Path("webos")
+          app = Path("webos-web/app")
           info = json.loads((app / "appinfo.json").read_text())
+          assert info["version"] == "1.2.1", info["version"]
           assert (app / info["main"]).is_file(), "main page missing"
           assert (app / info["icon"]).is_file(), "icon missing"
           assert (app / info["largeIcon"]).is_file(), "large icon missing"
-          catalog = json.loads((app / "data" / "stations.json").read_text())
-          assert len(catalog.get("stations", [])) > 1000, "station catalogue incomplete"
-          print("Manifest and station catalogue validated:", len(catalog["stations"]), "stations")
+          assert (app / "tv.css").is_file(), "TV stylesheet missing"
+          print("Validated Taranga Radio TV", info["version"])
           PY
           ares --version
       - name: Package IPK
         run: |
           mkdir -p dist
-          ares-package --no-minify -o dist webos
+          ares-package --no-minify -o dist webos-web/app
           test -n "$(find dist -maxdepth 1 -type f -name '*.ipk' -print -quit)"
       - name: Inspect generated package
         run: |
@@ -54,7 +59,7 @@ jobs:
       - name: Upload TV test package
         uses: actions/upload-artifact@v4
         with:
-          name: taranga-radio-webos-1.1.1
+          name: taranga-radio-webos-1.2.1-large-font
           path: dist/*.ipk
           if-no-files-found: error
           retention-days: 30
