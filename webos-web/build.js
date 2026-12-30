@@ -20,12 +20,11 @@ jsub(/const r = await fetch\('stations\.json'\);\n\s*if \(!r\.ok\) throw new Err
      `const d = await new Promise((ok, fail) => { const x = new XMLHttpRequest(); x.open('GET', 'stations.json');
     x.onload = () => { try { ok(JSON.parse(x.responseText)) } catch (e) { fail(e) } }; x.onerror = fail; x.send(); });`);
 jsub('/[\\p{L}\\p{N}]/gu', '/[A-Za-z0-9\\u00C0-\\u024F\\u0900-\\u0D7F]/g');
-jsub(/\/\/ ---- keyboard:[\s\S]*?(?=\/\/ ---- Android download button)/, '');   // replaced by remote.js
-jsub(/\/\/ ---- Android download button[\s\S]*?(?=\/\/ ---- start ----)/, ''); // not needed on a TV
+jsub(/\/\/ ---- keyboard:[\s\S]*?(?=\/\/ ---- Android download button)/, '');
+jsub(/\/\/ ---- Android download button[\s\S]*?(?=\/\/ ---- start ----)/, '');
 js = js.split('Tap any station below to start listening').join('Choose a station and press OK')
        .split('Tap play').join('Press play').split('Tap the star').join('Press the red button');
 js = esbuild.transformSync(js, { target: 'chrome53', charset: 'utf8' }).code;
-
 sub(/<script>\n[\s\S]*<\/script>/, '<script src="app.js"></script>\n<script src="remote.js"></script>');
 sub(/<link rel="preconnect"[\s\S]*?rel="stylesheet">\n/, '');
 sub(/<link rel="manifest"[\s\S]*?apple-touch-icon[^\n]*\n/, '');
@@ -35,7 +34,6 @@ sub('Tap any station below to start listening', 'Choose a station and press OK')
 sub(/content="width=device-width[^"]*"/, 'content="width=device-width, initial-scale=1"');
 html = html.replace(/light-dark\([^,()]+,\s*(#[0-9a-fA-F]+)\)/g, '$1').replace('color-scheme:light dark;', '');
 sub('</style>', '</style>\n<link rel="stylesheet" href="tv.css">');
-
 fs.mkdirSync('app', { recursive: true });
 fs.writeFileSync('app/index.html', html);
 fs.writeFileSync('app/app.js', js);
@@ -43,6 +41,6 @@ for (const f of ['tv.css', 'remote.js']) fs.copyFileSync(f, 'app/' + f);
 fs.copyFileSync('../stations.json', 'app/stations.json');
 for (const f of ['icon.png', 'largeIcon.png']) fs.copyFileSync('../webos/' + f, 'app/' + f);
 const info = JSON.parse(fs.readFileSync('../webos/appinfo.json', 'utf8'));
-info.version = '1.2.0';
+info.version = '1.2.1';
 fs.writeFileSync('app/appinfo.json', JSON.stringify(info, null, 2));
 console.log('built app/ version', info.version);
