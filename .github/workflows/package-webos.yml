@@ -6,6 +6,7 @@ on:
       - feature/lg-webos-tv
     paths:
       - "webos-web/**"
+      - "webos/**"
       - ".github/workflows/package-webos.yml"
   workflow_dispatch:
 
@@ -61,5 +62,43 @@ jobs:
         with:
           name: taranga-radio-webos-1.2.1-large-font
           path: dist/*.ipk
+          if-no-files-found: error
+          retention-days: 30
+
+  package-legacy:
+    name: Build LG webOS 1.1.2 large-font IPK
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out TV branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/lg-webos-tv
+      - name: Install LG webOS CLI
+        run: npm install --global @webos-tools/cli
+      - name: Validate legacy TV app
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          app = Path("webos")
+          info = json.loads((app / "appinfo.json").read_text())
+          assert info["version"] == "1.1.2", info["version"]
+          assert (app / info["main"]).is_file(), "main page missing"
+          assert (app / info["icon"]).is_file(), "icon missing"
+          assert (app / info["largeIcon"]).is_file(), "large icon missing"
+          assert (app / "css/tv.css").is_file(), "TV stylesheet missing"
+          print("Validated Taranga Radio TV", info["version"])
+          PY
+          ares --version
+      - name: Package legacy IPK
+        run: |
+          mkdir -p dist-legacy
+          ares-package --no-minify -o dist-legacy webos
+          test -n "$(find dist-legacy -maxdepth 1 -type f -name '*.ipk' -print -quit)"
+      - name: Upload legacy TV package
+        uses: actions/upload-artifact@v4
+        with:
+          name: taranga-radio-webos-1.1.2-large-font
+          path: dist-legacy/*.ipk
           if-no-files-found: error
           retention-days: 30
