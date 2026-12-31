@@ -1,8 +1,10 @@
 {
   "updated": "2026-12-31",
-  "stationuuids": [],
+  "stationuuids": [
+    "6f9632df-88fe-414e-a8cd-12b78609bbd7"
+  ],
   "domains": [
     "music.yojosuknam.com"
   ],
-  "notes": "Add exact station UUIDs or hostnames here to exclude them from the generated station catalogue."
+  "notes": "Blocked stations identified by security review; add exact station UUIDs or hostnames here to exclude them from the generated station catalogue."
 }
