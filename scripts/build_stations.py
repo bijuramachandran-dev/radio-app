@@ -28,6 +28,31 @@ INDIAN_LANGUAGES = ["hindi", "tamil", "malayalam", "telugu", "kannada", "bengali
                     "punjabi", "urdu", "gujarati", "odia", "oriya", "sanskrit", "konkani", "bhojpuri",
                     "nepali", "assamese", "kashmiri", "sindhi"]
 OUT = Path(__file__).resolve().parent.parent / "stations.json"
+BLOCKLIST = Path(__file__).resolve().parent.parent / "station-blocklist.json"
+
+
+def load_blocklist():
+    try:
+        data = json.loads(BLOCKLIST.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        data = {}
+    uuids = set(data.get("stationuuids", []))
+    domains = {str(x).lower().removeprefix("www.") for x in data.get("domains", [])}
+    return uuids, domains
+
+
+def blocked(s, uuids, domains):
+    if s.get("stationuuid") in uuids:
+        return True
+    for value in (s.get("url", ""), s.get("url_resolved", "")):
+        try:
+            host = urllib.parse.urlparse(value).hostname or ""
+        except ValueError:
+            host = ""
+        host = host.lower().removeprefix("www.")
+        if any(host == domain or host.endswith("." + domain) for domain in domains):
+            return True
+    return False
 
 
 def fetch(path):
@@ -55,13 +80,13 @@ def main():
         "order": "clickcount", "reverse": "true",
         "limit": int(LIMIT * 1.3),  # extra, to make up for duplicates and unplayable streams
     })
-    print("Downloading station list…")
+    blocked_uuids, blocked_domains = load_blocklist()\n    print(f"Loaded station blocklist: {len(blocked_uuids)} UUIDs, {len(blocked_domains)} domains")\n    print("Downloading station list…")
     data = fetch("/json/stations/search?" + params)
     print(f"  got {len(data)} stations")
 
     rows, seen = [], set()
     for s in data:
-        if not playable(s):
+        if not playable(s) or blocked(s, blocked_uuids, blocked_domains):
             continue
         key = s.get("url_resolved") or s.get("url")
         if key in seen:
@@ -84,7 +109,7 @@ def main():
         {"countrycode": "IN", "is_https": "true", "hidebroken": "true", "order": "clickcount", "reverse": "true", "limit": 5000}))
     for s in sorted(extra, key=lambda s: -(s.get("clickcount") or 0)):
         key = s.get("url_resolved") or s.get("url")
-        if not playable(s) or key in seen:
+        if not playable(s) or blocked(s, blocked_uuids, blocked_domains) or key in seen:
             continue
         seen.add(key)
         row = [s.get(k) for k in FIELDS]
