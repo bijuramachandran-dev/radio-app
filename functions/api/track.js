@@ -7,8 +7,8 @@ const ALLOWED_ORIGINS = new Set([
   "https://bijuramachandran-dev.github.io"
 ]);
 const BAD = [
-  /@/, /https?:\\/\\//i, /www\\./i, /\\b\\d{7,}\\b/,
-  /\\+\\d[\\d\\s().-]{6,}/, /\\b\\d{3,}[- .]\\d{3,}[- .]\\d{3,}\\b/
+  /@/, /https?:\/\//i, /www\./i, /\b\d{7,}\b/,
+  /\+\d[\d\s().-]{6,}/, /\b\d{3,}[- .]\d{3,}[- .]\d{3,}\b/
 ];
 function corsHeaders(origin) {
   const headers = { "Vary": "Origin" };
@@ -22,13 +22,13 @@ function corsHeaders(origin) {
 }
 function cleanTerm(value) {
   if (typeof value !== "string") return "";
-  const s = value.normalize("NFKC").toLowerCase().replace(/[^\\p{L}\\p{N}\\s'-]/gu," ").replace(/\\s+/g," ").trim();
-  if (s.length < 2 || s.length > 64 || BAD.some(r=>r.test(value)) || !/[\\p{L}]/u.test(s)) return "";
+  const s = value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}\s'-]/gu," ").replace(/\s+/g," ").trim();
+  if (s.length < 2 || s.length > 64 || BAD.some(r=>r.test(value)) || !/[\p{L}]/u.test(s)) return "";
   return s;
 }
 function cleanDimension(value) {
   if (typeof value !== "string") return "";
-  return value.normalize("NFKC").replace(/[^\\p{L}\\p{N} .&'()-]/gu,"").replace(/\\s+/g," ").trim().slice(0,80);
+  return value.normalize("NFKC").replace(/[^\p{L}\p{N} .&'()-]/gu,"").replace(/\s+/g," ").trim().slice(0,80);
 }
 export async function onRequestOptions({request}) {
   const origin = request.headers.get("Origin") || "";
