@@ -1,0 +1,8 @@
+{
+  "updated": "2026-12-31",
+  "stationuuids": [],
+  "domains": [
+    "music.yojosuknam.com"
+  ],
+  "notes": "Add exact station UUIDs or hostnames here to exclude them from the generated station catalogue."
+}
