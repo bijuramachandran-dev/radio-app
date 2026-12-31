@@ -187,7 +187,7 @@ async function api(path){
 const slim = s => ({stationuuid:s.stationuuid,name:s.name,url:s.url,url_resolved:s.url_resolved,favicon:s.favicon,country:s.country,countrycode:s.countrycode,tags:s.tags,codec:s.codec,bitrate:s.bitrate,hls:s.hls});
 let globalBlock = {stationuuids:[],domains:[]};
 let userBlocked = store.get('blocked', []);
-const stationHost = value => { try { return new URL(value).hostname.toLowerCase().replace(/^www\\./,''); } catch { return ''; } };
+const stationHost = value => { try { return new URL(value).hostname.toLowerCase(); } catch { return ''; } };
 const isBlocked = s => userBlocked.includes(s.stationuuid) || globalBlock.stationuuids.includes(s.stationuuid) ||
   [s.url,s.url_resolved].some(u => { const h=stationHost(u); return h && globalBlock.domains.some(d => h===d || h.endsWith('.'+d)); });
 const safeStreamUrl = value => { try { const u=new URL(value); return (u.protocol==='https:' || u.protocol==='http:') && !u.username && !u.password; } catch { return false; } };
