@@ -123,8 +123,11 @@ def main():
     print(f"  got {len(data)} stations")
 
     rows, seen = [], set()
+    rejected = {}
     for s in data:
-        if not playable(s) or blocked(s, blocked_uuids, blocked_domains):
+        reason = security_reason(s, blocked_uuids, blocked_domains)
+        if reason:
+            rejected[reason] = rejected.get(reason, 0) + 1
             continue
         key = s.get("url_resolved") or s.get("url")
         if key in seen:
@@ -147,14 +150,19 @@ def main():
         {"countrycode": "IN", "is_https": "true", "hidebroken": "true", "order": "clickcount", "reverse": "true", "limit": 5000}))
     for s in sorted(extra, key=lambda s: -(s.get("clickcount") or 0)):
         key = s.get("url_resolved") or s.get("url")
-        if not playable(s) or blocked(s, blocked_uuids, blocked_domains) or key in seen:
+        reason = security_reason(s, blocked_uuids, blocked_domains)
+        if reason:
+            rejected[reason] = rejected.get(reason, 0) + 1
+            continue
+        if key in seen:
             continue
         seen.add(key)
         row = [s.get(k) for k in FIELDS]
         row[FIELDS.index("name")] = (s.get("name") or "").strip()
         row[FIELDS.index("tags")] = (s.get("tags") or "")[:120]
         rows.append(row)
-    print(f"  {top} top stations + {len(rows) - top} more Indian-language stations")\n    print(f"Security filter rejected {sum(rejected.values())} records: {rejected}")
+    print(f"  {top} top stations + {len(rows) - top} more Indian-language stations")
+    print(f"Security filter rejected {sum(rejected.values())} records: {rejected}")
 
     if top < 1000:  # guard: never replace a good list with a broken download
         raise SystemExit(f"Only {top} playable stations found; keeping the old file.")
