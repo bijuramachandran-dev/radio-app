@@ -68,10 +68,46 @@ def fetch(path):
     raise SystemExit(f"All radio-browser servers failed: {last}")
 
 
+def security_reason(s, blocked_uuids, blocked_domains):
+    """Return a rejection reason, or None when the station passes basic safety checks."""
+    if blocked(s, blocked_uuids, blocked_domains):
+        return "blocklist"
+
+    # Use Radio Browser's resolved URL: this is the address the player is expected to use.
+    value = s.get("url_resolved") or s.get("url") or ""
+    try:
+        parsed = urllib.parse.urlsplit(value)
+        host = (parsed.hostname or "").lower().rstrip(".")
+        _ = parsed.port  # force validation of malformed ports
+    except ValueError:
+        return "malformed URL"
+
+    if parsed.scheme != "https" or not host:
+        return "not HTTPS or missing hostname"
+    if parsed.username or parsed.password:
+        return "embedded URL credentials"
+    if host in {"localhost", "127.0.0.1", "::1"} or host.endswith((".local", ".internal", ".localhost")):
+        return "local or private hostname"
+    if host.startswith("xn--") or ".xn--" in host:
+        return "punycode hostname requires manual review"
+
+    # URL shorteners obscure the real destination and are not suitable as stream URLs.
+    shorteners = {
+        "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly",
+        "is.gd", "buff.ly", "cutt.ly", "rb.gy", "rebrand.ly",
+    }
+    if any(host == domain or host.endswith("." + domain) for domain in shorteners):
+        return "URL shortener"
+
+    if s.get("lastcheckok") != 1 or s.get("ssl_error"):
+        return "stream health or TLS check failed"
+    return None
+
+
 def playable(s):
-    """True if a browser on an https page can play this stream."""
-    https = s.get("url_resolved", "").startswith("https://") or s.get("url", "").startswith("https://")
-    return https and s.get("lastcheckok") == 1 and not s.get("ssl_error")
+    """Compatibility helper: station must expose an HTTPS stream that passed Radio Browser checks."""
+    return bool((s.get("url_resolved") or s.get("url") or "").startswith("https://")
+                and s.get("lastcheckok") == 1 and not s.get("ssl_error"))
 
 
 def main():
@@ -118,7 +154,7 @@ def main():
         row[FIELDS.index("name")] = (s.get("name") or "").strip()
         row[FIELDS.index("tags")] = (s.get("tags") or "")[:120]
         rows.append(row)
-    print(f"  {top} top stations + {len(rows) - top} more Indian-language stations")
+    print(f"  {top} top stations + {len(rows) - top} more Indian-language stations")\n    print(f"Security filter rejected {sum(rejected.values())} records: {rejected}")
 
     if top < 1000:  # guard: never replace a good list with a broken download
         raise SystemExit(f"Only {top} playable stations found; keeping the old file.")
