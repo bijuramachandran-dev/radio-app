@@ -377,7 +377,10 @@ async function play(s){
     try { await startStream(u, s.hls == 1 || /\.m3u8(\?|$)/i.test(u)); return; }
     catch (e) { if (e.name === 'NotAllowedError'){ setStatus('Tap play to start'); return; } }
   }
-  if (current === s) setStatus('This station isn\'t responding. Try another one.');
+  if (current === s) {
+    setStatus('This station isn\'t responding. Try another one.');
+    window.dispatchEvent(new CustomEvent('taranga:playback-error', {detail:{station:s.name}}));
+  }
 }
 function toggle(){
   if (!current) return;
