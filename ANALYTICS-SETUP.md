@@ -1,0 +1,26 @@
+# Taranga Radio privacy-first analytics (staged branch)
+
+This branch is deliberately separate from `main`. No public counter is added.
+
+## Data model
+- Daily aggregate counters only; no raw event log, IP, cookie, account, or persistent device ID is stored by these functions.
+- Search phrases are normalised and rejected if they look like an email address, URL, or phone number. Reports suppress search terms with fewer than three searches.
+- Data retention target: 12 months. Configure a scheduled D1 cleanup (or run the documented SQL monthly): `DELETE FROM daily_metrics WHERE day < date('now','-12 months');`
+- Country, precise location, advertising IDs, and cross-site identifiers are not collected.
+- Note: Cloudflare and hosting infrastructure may process standard request metadata independently. This application code does not persist it.
+
+## Cloudflare Pages setup
+1. Create D1 database `taranga-radio-stats`.
+2. Execute `schema.sql` in the D1 console.
+3. In Pages project `taranga-radio`, Settings -> Functions -> D1 database bindings, add binding name `DB` pointing to that database.
+4. Add secret `ANALYTICS_REPORT_TOKEN` in Pages environment variables (Production and Preview as appropriate). Generate a long random secret; never commit it.
+5. Deploy this branch as a Preview first. Verify `/api/track` and authenticated `/api/report?from=YYYY-MM-DD&to=YYYY-MM-DD`.
+6. Only merge to `main` after preview and privacy-policy review.
+
+## Excel report
+The authenticated report endpoint emits an Excel-readable multi-sheet SpreadsheetML workbook (.xls): Summary, Daily detail, Station popularity, Search demand. Request:
+`GET /api/report?from=2026-12-01&to=2026-12-31` with header `Authorization: Bearer <ANALYTICS_REPORT_TOKEN>`.
+Do not publish or share the token. This is an owner-only endpoint, not a public dashboard.
+
+## Android
+The current repository contains the APK but not the Android source project. Android launch/search/playback tracking cannot safely be injected into the compiled APK. Add equivalent aggregate POST events to the Android source project once supplied. Do not use persistent installation IDs.
