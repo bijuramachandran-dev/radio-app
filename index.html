@@ -185,6 +185,24 @@ async function api(path){
   throw new Error('All radio servers unreachable');
 }
 const slim = s => ({stationuuid:s.stationuuid,name:s.name,url:s.url,url_resolved:s.url_resolved,favicon:s.favicon,country:s.country,countrycode:s.countrycode,tags:s.tags,codec:s.codec,bitrate:s.bitrate,hls:s.hls});
+let globalBlock = {stationuuids:[],domains:[]};
+let userBlocked = store.get('blocked', []);
+const stationHost = value => { try { return new URL(value).hostname.toLowerCase().replace(/^www\\./,''); } catch { return ''; } };
+const isBlocked = s => userBlocked.includes(s.stationuuid) || globalBlock.stationuuids.includes(s.stationuuid) ||
+  [s.url,s.url_resolved].some(u => { const h=stationHost(u); return h && globalBlock.domains.some(d => h===d || h.endsWith('.'+d)); });
+const safeStreamUrl = value => { try { const u=new URL(value); return (u.protocol==='https:' || u.protocol==='http:') && !u.username && !u.password; } catch { return false; } };
+async function loadBlocklist(){
+  try { const r=await fetch('station-blocklist.json',{cache:'no-store'}); if(r.ok){const d=await r.json();globalBlock={stationuuids:d.stationuuids||[],domains:(d.domains||[]).map(x=>String(x).toLowerCase())};} } catch {}
+}
+function blockStation(s){
+  if(!s || !s.stationuuid) return;
+  if(!userBlocked.includes(s.stationuuid)) userBlocked.push(s.stationuuid);
+  store.set('blocked',userBlocked);
+  favs=favs.filter(x=>x.stationuuid!==s.stationuuid); recent=recent.filter(x=>x.stationuuid!==s.stationuuid);
+  store.set('favs',favs); store.set('recent',recent);
+  if(current && current.stationuuid===s.stationuuid){audio.pause();audio.removeAttribute('src');audio.load();if(hls){hls.destroy();hls=null;}current=null;$('now').textContent='Station blocked';$('meta').textContent='Choose another station';$('play').disabled=true;$('favNow').disabled=true;setStatus('Playback stopped: station blocked');}
+  render();syncFavNow();
+}
 
 // ---- rendering ----
 const initials = n => esc((String(n).trim().match(/[\p{L}\p{N}]/gu) || ['♪']).slice(0,2).join('').toUpperCase());
@@ -205,12 +223,12 @@ function emptyMsg(){
     '.<br><button class="more" id="clearF" style="margin-top:14px">Clear filters</button>';
 }
 function render(){
-  const list = isList(tab) ? results : tab === 'favs' ? favs : recent;
+  const list = isList(tab) ? results.filter(s=>!isBlocked(s)) : tab === 'favs' ? favs.filter(s=>!isBlocked(s)) : recent.filter(s=>!isBlocked(s));
   $('list').innerHTML = list.length ? list.map((s, i) => `
     <div class="st${current && current.stationuuid === s.stationuuid ? ' playing' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="Play ${esc(s.name)}">
       <div class="ic">${iconHtml(s)}</div>
       <div><div class="nm">${esc(s.name.trim())}</div><div class="sub">${esc(subline(s))}</div></div>
-      <button class="star${isFav(s.stationuuid) ? ' on' : ''}" data-f="${i}" aria-label="${isFav(s.stationuuid) ? 'Remove from' : 'Add to'} favourites">${STAR}</button>
+      <button class="star${isFav(s.stationuuid) ? ' on' : ''}" data-f="${i}" aria-label="${isFav(s.stationuuid) ? 'Remove from' : 'Add to'} favourites">${STAR}</button><button class="block" data-block="${i}" aria-label="Block station" title="Block station">⛨</button>
     </div>`).join('')
     : `<div class="empty">${tab === 'favs' ? 'No favourites yet. Tap the star on any station to save it here.' : tab === 'recent' ? 'Stations you play will show up here.' : emptyMsg()}</div>`;
   $('list').querySelectorAll('img').forEach(img => img.onerror = () => { img.parentNode.textContent = img.dataset.i });
@@ -260,7 +278,7 @@ function localSearch(append){
     const words = norm($('q').value.trim()).split(/\s+/).filter(Boolean);
     const cc = $('country').value, tg = norm($('tag').value);
     const inLang = st => lang === 'all' ? st._india : lang === 'other' ? st._india && st._l === ',,' : st._l.includes(',' + lang + ',');
-    view = LOCAL.filter(st => (tab !== 'india' || inLang(st)) && (!cc || st.countrycode === cc) && (!tg || st._t.includes(',' + tg + ',')) && words.every(w => st._n.includes(w)));
+    view = LOCAL.filter(st => !isBlocked(st) && (tab !== 'india' || inLang(st)) && (!cc || st.countrycode === cc) && (!tg || st._t.includes(',' + tg + ',')) && words.every(w => st._n.includes(w)));
     const k = $('sort').value;
     if (k === 'name') view.sort((a, b) => a.name.localeCompare(b.name));
     else view.sort((a, b) => (b[k] || 0) - (a[k] || 0));
@@ -302,7 +320,8 @@ async function search(append){
     if (my !== reqId) return;
     const seen = new Set(results.map(st => st.url_resolved)); // skip duplicates of the same stream
     results = results.concat(data
-      .filter(st => st.url_resolved && !(SECURE && !/^https:/.test(st.url_resolved) && !/^https:/.test(st.url)))
+      .filter(st => st.url_resolved && safeStreamUrl(st.url_resolved) && safeStreamUrl(st.url) && !(SECURE && !/^https:/.test(st.url_resolved) && !/^https:/.test(st.url)))
+      .filter(st => !isBlocked(st))
       .filter(st => !seen.has(st.url_resolved) && seen.add(st.url_resolved))
       .map(slim));
     offset += PAGE;
@@ -351,6 +370,8 @@ async function startStream(url, isHls){
   await audio.play();
 }
 async function play(s){
+  if(!s || isBlocked(s)){setStatus('Blocked station: playback prevented');return;}
+  if(![s.url_resolved,s.url].filter(Boolean).every(safeStreamUrl)){setStatus('Unsafe station URL: playback prevented');return;}
   current = s;
   $('now').textContent = s.name.trim();
   $('meta').textContent = subline(s) || 'Live radio';
@@ -417,6 +438,8 @@ $('list').addEventListener('click', e => {
     syncChips(); newSearch(); return;
   }
   const list = currentList();
+  const block=e.target.closest('[data-block]');
+  if(block){e.stopPropagation();const s=list[Number(block.dataset.block)];if(s && confirm('Block '+s.name+' on this device and stop it from playing?'))blockStation(s);return;}
   const f = e.target.closest('[data-f]');
   if (f) { e.stopPropagation(); toggleFav(list[f.dataset.f]); return; }
   const row = e.target.closest('.st');
@@ -532,6 +555,7 @@ async function init(){
   $('list').innerHTML = '<div class="empty">Loading stations…</div>';
   let countries, tags;
   try {
+    await loadBlocklist();
     await loadLocal();
     const cmap = new Map(), tmap = new Map();
     for (const st of LOCAL){
@@ -544,6 +568,7 @@ async function init(){
   } catch (e) {
     // no local list (e.g. opened as a file): use the live directory instead
     LOCAL = null;
+    await loadBlocklist();
     const stats = await api('/json/stats').catch(() => null);
     [countries, tags] = await Promise.all([
       api('/json/countries?order=name&hidebroken=true').catch(() => []),
