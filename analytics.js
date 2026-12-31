@@ -1,6 +1,7 @@
 /* Privacy-first aggregate web analytics. No cookies, IDs, IP collection or local history. */
 (()=>{
-  const send=(metric,extra={})=>{try{fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({platform:"web",metric,...extra}),keepalive:true}).catch(()=>{});}catch{}};
+  const TRACK_URL="https://taranga-radio.pages.dev/api/track";
+  const send=(metric,extra={})=>{try{fetch(TRACK_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({platform:"web",metric,...extra}),keepalive:true}).catch(()=>{});}catch{}};
   send("visit");
 
   const q=document.getElementById("q"), list=document.getElementById("list"), audio=document.getElementById("audio"), now=document.getElementById("now");
