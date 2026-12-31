@@ -80,7 +80,9 @@ def main():
         "order": "clickcount", "reverse": "true",
         "limit": int(LIMIT * 1.3),  # extra, to make up for duplicates and unplayable streams
     })
-    blocked_uuids, blocked_domains = load_blocklist()\n    print(f"Loaded station blocklist: {len(blocked_uuids)} UUIDs, {len(blocked_domains)} domains")\n    print("Downloading station list…")
+    blocked_uuids, blocked_domains = load_blocklist()
+    print(f"Loaded station blocklist: {len(blocked_uuids)} UUIDs, {len(blocked_domains)} domains")
+    print("Downloading station list…")
     data = fetch("/json/stations/search?" + params)
     print(f"  got {len(data)} stations")
 
