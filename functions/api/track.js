@@ -2,38 +2,60 @@ const ALLOWED = new Set([
   "visit","app_launch","search","search_no_result","search_with_results",
   "play_start","listening_seconds","playback_error"
 ]);
+const ALLOWED_ORIGINS = new Set([
+  "https://taranga-radio.pages.dev",
+  "https://bijuramachandran-dev.github.io"
+]);
 const BAD = [
-  /@/, /https?:\/\//i, /www\./i, /\b\d{7,}\b/,
-  /\+\d[\d\s().-]{6,}/, /\b\d{3,}[- .]\d{3,}[- .]\d{3,}\b/
+  /@/, /https?:\\/\\//i, /www\\./i, /\\b\\d{7,}\\b/,
+  /\\+\\d[\\d\\s().-]{6,}/, /\\b\\d{3,}[- .]\\d{3,}[- .]\\d{3,}\\b/
 ];
+function corsHeaders(origin) {
+  const headers = { "Vary": "Origin" };
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+    headers["Access-Control-Allow-Methods"] = "POST, OPTIONS";
+    headers["Access-Control-Allow-Headers"] = "Content-Type";
+    headers["Access-Control-Max-Age"] = "86400";
+  }
+  return headers;
+}
 function cleanTerm(value) {
   if (typeof value !== "string") return "";
-  const s = value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}\s'-]/gu," ").replace(/\s+/g," ").trim();
-  if (s.length < 2 || s.length > 64 || BAD.some(r=>r.test(value)) || !/[\p{L}]/u.test(s)) return "";
+  const s = value.normalize("NFKC").toLowerCase().replace(/[^\\p{L}\\p{N}\\s'-]/gu," ").replace(/\\s+/g," ").trim();
+  if (s.length < 2 || s.length > 64 || BAD.some(r=>r.test(value)) || !/[\\p{L}]/u.test(s)) return "";
   return s;
 }
 function cleanDimension(value) {
   if (typeof value !== "string") return "";
-  return value.normalize("NFKC").replace(/[^\p{L}\p{N} .&'()-]/gu,"").replace(/\s+/g," ").trim().slice(0,80);
+  return value.normalize("NFKC").replace(/[^\\p{L}\\p{N} .&'()-]/gu,"").replace(/\\s+/g," ").trim().slice(0,80);
+}
+export async function onRequestOptions({request}) {
+  const origin = request.headers.get("Origin") || "";
+  if (!ALLOWED_ORIGINS.has(origin)) return new Response(null,{status:403});
+  return new Response(null,{status:204,headers:corsHeaders(origin)});
 }
 export async function onRequestPost({request, env}) {
-  if (!env.DB) return new Response("Analytics unavailable",{status:503});
-  let body; try { body=await request.json(); } catch { return new Response("Bad request",{status:400}); }
+  const origin = request.headers.get("Origin") || "";
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return new Response("Origin not allowed",{status:403});
+  const headers = {...corsHeaders(origin),"Cache-Control":"no-store"};
+  if (!env.DB) return new Response("Analytics unavailable",{status:503,headers});
+  let body; try { body=await request.json(); } catch { return new Response("Bad request",{status:400,headers}); }
   const platform = body.platform === "android" ? "android" : body.platform === "web" ? "web" : "";
   const metric = typeof body.metric === "string" ? body.metric : "";
-  if (!platform || !ALLOWED.has(metric)) return new Response("Invalid event",{status:400});
+  if (!platform || !ALLOWED.has(metric)) return new Response("Invalid event",{status:400,headers});
   let dimension = "";
   if (["search","search_no_result","search_with_results"].includes(metric)) {
     dimension = cleanTerm(body.term);
-    if (!dimension) return new Response(null,{status:204});
+    if (!dimension) return new Response(null,{status:204,headers});
   } else if (metric === "play_start" || metric === "playback_error") {
     dimension = cleanDimension(body.station);
-    if (!dimension) return new Response(null,{status:204});
+    if (!dimension) return new Response(null,{status:204,headers});
   }
   const value = metric === "listening_seconds" ? Math.max(0,Math.min(3600,Math.floor(Number(body.value)||0))) : 1;
-  if (!value) return new Response(null,{status:204});
+  if (!value) return new Response(null,{status:204,headers});
   const day = new Date().toISOString().slice(0,10);
   await env.DB.prepare("INSERT INTO daily_metrics(day,platform,metric,dimension,value) VALUES(?,?,?,?,?) ON CONFLICT(day,platform,metric,dimension) DO UPDATE SET value=value+excluded.value")
     .bind(day,platform,metric,dimension,value).run();
-  return new Response(null,{status:204,headers:{"Cache-Control":"no-store"}});
+  return new Response(null,{status:204,headers});
 }
