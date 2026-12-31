@@ -44,7 +44,7 @@ def load_blocklist():
 def blocked(s, uuids, domains):
     if s.get("stationuuid") in uuids:
         return True
-    for value in (s.get("url", ""), s.get("url_resolved", "")):
+    for value in (s.get("url", ""), s.get("url_resolved", ""), s.get("favicon", "")):
         try:
             host = urllib.parse.urlparse(value).hostname or ""
         except ValueError:
