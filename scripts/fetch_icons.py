@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Save small copies of the logos of the most popular stations into icons/stations/.
+"""Save small copies of station logos into icons/stations/: the most popular stations
+worldwide, plus every station in India.
 
 The app shows only these saved copies and never loads a logo from another server.
 Run by .github/workflows/fetch-station-logos.yml (by hand), not on your own computer,
@@ -19,7 +20,7 @@ from pathlib import Path
 
 from PIL import Image
 
-WANTED = 1000              # logos to keep
+WANTED = 1000              # popular logos to keep; India's are added on top
 SIZE = 96                  # pixels, square
 MAX_BYTES = 3_000_000      # skip larger downloads
 FORMATS = ["PNG", "JPEG", "GIF", "WEBP", "ICO", "BMP"]  # SVG and anything else is skipped
@@ -70,15 +71,24 @@ def main():
             (OUT / f"{uuid}.webp").unlink(missing_ok=True)
 
     have = {p.stem for p in OUT.glob("*.webp")}
-    todo = [(s["stationuuid"], s["favicon"]) for s in stations
-            if s.get("favicon") and UUID.fullmatch(s.get("stationuuid") or "")
-            and s["stationuuid"] not in have | blocked]
-    with ThreadPoolExecutor(16) as pool:
-        while todo and len(have) < WANTED:
-            batch = todo[:min(WANTED - len(have), 100)]
-            todo = todo[len(batch):]
-            have |= {s[0] for s, ok in zip(batch, pool.map(save, batch)) if ok}
-            print(f"{len(have)} logos saved", flush=True)
+    usable = [s for s in stations
+              if s.get("favicon") and UUID.fullmatch(s.get("stationuuid") or "")
+              and s["stationuuid"] not in blocked]
+
+    def fetch(group, limit):
+        """Save logos for the stations in group that lack one, until limit are saved in all."""
+        todo = [(s["stationuuid"], s["favicon"]) for s in group if s["stationuuid"] not in have]
+        with ThreadPoolExecutor(16) as pool:
+            while todo and len(have) < limit:
+                batch = todo[:int(min(limit - len(have), 100))]
+                todo = todo[len(batch):]
+                have.update(s[0] for s, ok in zip(batch, pool.map(save, batch)) if ok)
+                print(f"{len(have)} logos saved", flush=True)
+
+    fetch(usable, WANTED)
+    india = [s for s in usable if s.get("countrycode") == "IN"]
+    fetch(india, float("inf"))
+    print(f"India: {sum(s['stationuuid'] in have for s in india)} of {len(india)} listed logos saved")
 
     (OUT / "index.json").write_text(json.dumps(sorted(have), separators=(",", ":")), encoding="utf-8")
 
