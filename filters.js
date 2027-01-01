@@ -28,6 +28,16 @@ function matches(st, f){
     && norm(f.q).split(/\s+/).filter(Boolean).every(w => st._n.includes(w));
 }
 
-const api = {INDIAN, norm, languages, prepare, inLanguage, matches};
+// blocked = the "blocked" list in extra_stations.json: station IDs or domain names
+// (the same rule as scripts/build_stations.py)
+function isBlocked(st, blocked){
+  const hosts = [st.url, st.url_resolved].map(u => { try { return new URL(u).hostname.replace(/\.$/, '') } catch { return '' } });
+  return blocked.some(b => {
+    b = String(b).trim().toLowerCase();
+    return b && (st.stationuuid === b || hosts.some(h => h === b || h.endsWith('.' + b)));
+  });
+}
+
+const api = {INDIAN, norm, languages, prepare, inLanguage, matches, isBlocked};
 if (typeof module !== 'undefined') module.exports = api; else window.Filters = api;
 })();

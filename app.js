@@ -6,7 +6,7 @@ const LANGS = [['all','All'],['hindi','Hindi'],['tamil','Tamil'],['malayalam','M
   ['bengali','Bengali'],['marathi','Marathi'],['punjabi','Punjabi'],['urdu','Urdu'],['gujarati','Gujarati'],['odia','Odia'],
   ['bhojpuri','Bhojpuri'],['sanskrit','Sanskrit'],['konkani','Konkani'],['assamese','Assamese'],['kashmiri','Kashmiri'],
   ['nepali','Nepali'],['sindhi','Sindhi'],['other','Other Indian']];
-const {INDIAN, norm, languages, prepare, inLanguage, matches} = Filters;
+const {INDIAN, norm, languages, prepare, inLanguage, matches, isBlocked} = Filters;
 const isList = n => n === 'browse' || n === 'india';
 const GENRES = ['pop','rock','news','jazz','classical','dance','hits','80s','90s','talk','bollywood','lofi','chillout','country','hip hop','christmas'];
 const $ = id => document.getElementById(id);
@@ -45,6 +45,8 @@ let LOGOS = new Set();
 const logoPath = s => LOGOS.has(s.stationuuid) ? 'icons/stations/' + s.stationuuid + '.webp' : '';
 const iconHtml = s => logoPath(s)
   ? `<img src="${logoPath(s)}" alt="" loading="lazy" data-i="${initials(s.name)}">` : initials(s.name);
+// the saved list is already cleaned of blocked stations; live directory results are cleaned here
+const blockedList = fetch('extra_stations.json').then(r => r.json()).then(d => d.blocked || []).catch(() => []);
 async function loadLogos(){
   try { LOGOS = new Set(await (await fetch('icons/stations/index.json')).json()); } catch {}
 }
@@ -168,12 +170,12 @@ async function search(append){
   if (!append) $('list').innerHTML = '<div class="empty">Searching all stations online…</div>';
   $('more').textContent = 'Loading…';
   try {
-    const data = await api(path);
+    const [data, blocked] = await Promise.all([api(path), blockedList]);
     if (my !== reqId) return;
     const seen = new Set(results.map(st => st.url_resolved)); // skip duplicates of the same stream
     results = results.concat(data
       .filter(st => st.url_resolved && !(SECURE && !/^https:/.test(st.url_resolved) && !/^https:/.test(st.url)))
-      .filter(st => matches(prepare({...st}), f))
+      .filter(st => !isBlocked(st, blocked) && matches(prepare({...st}), f))
       .filter(st => !seen.has(st.url_resolved) && seen.add(st.url_resolved))
       .map(slim));
     offset += PAGE;

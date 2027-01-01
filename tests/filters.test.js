@@ -1,7 +1,8 @@
 // Run with: node --test tests/filters.test.js
 const test = require('node:test');
 const assert = require('node:assert');
-const {prepare, matches, languages} = require('../filters.js');
+const {prepare, matches, languages, isBlocked} = require('../filters.js');
+const {blocked} = require('../extra_stations.json');
 const data = require('../stations.json');
 
 const all = data.stations.map(r => prepare(Object.fromEntries(data.fields.map((k, i) => [k, r[i]]))));
@@ -28,3 +29,12 @@ test('genre words do not make a station Kannada', () =>
 test('a loose live-directory match is rejected', () =>
   assert.ok(!matches(prepare({name: 'x', language: 'kurdish', countrycode: 'TR'}), {tab: 'india', lang: 'urdu', q: ''})));
 test('other spellings are recognised', () => assert.deepStrictEqual(languages({language: 'panjabi,bangla,punjabi'}), ['punjabi', 'bengali']));
+
+test('blocked stations are recognised by ID or domain', () => {
+  const st = (url, id = 'x') => ({stationuuid: id, url, url_resolved: url});
+  assert.ok(isBlocked(st('https://stream.yojosuknam.com/a'), blocked));
+  assert.ok(isBlocked(st('https://example.org/a', '3bf95cf7-69fd-4ae6-b30a-d833ab3ae77c'), blocked));
+  assert.ok(isBlocked({stationuuid: 'x', url: 'https://cppradionet.com/a', url_resolved: 'https://ok.example/a'}, blocked));
+  assert.ok(!isBlocked(st('https://notyojosuknam.com/a'), blocked));
+  assert.ok(!isBlocked(st('not a url'), blocked));
+});
