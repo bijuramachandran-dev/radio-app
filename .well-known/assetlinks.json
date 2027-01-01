@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.bijuramachandran_dev.taranga",
+    "sha256_cert_fingerprints": ["0B:71:C8:B4:89:F9:6A:BB:F3:AE:29:15:C9:A5:25:82:E5:19:34:5B:AC:8E:7A:46:4C:E9:C6:E4:D2:7A:AB:ED"]
+  }
+}]
