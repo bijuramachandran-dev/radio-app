@@ -6,8 +6,7 @@ const LANGS = [['all','All'],['hindi','Hindi'],['tamil','Tamil'],['malayalam','M
   ['bengali','Bengali'],['marathi','Marathi'],['punjabi','Punjabi'],['urdu','Urdu'],['gujarati','Gujarati'],['odia','Odia'],
   ['bhojpuri','Bhojpuri'],['sanskrit','Sanskrit'],['konkani','Konkani'],['assamese','Assamese'],['kashmiri','Kashmiri'],
   ['nepali','Nepali'],['sindhi','Sindhi'],['other','Other Indian']];
-const LANG_ALIAS = {bangla: 'bengali', oriya: 'odia'};
-const INDIAN = LANGS.map(l => l[0]).filter(k => k !== 'all' && k !== 'other');
+const {INDIAN, norm, languages, prepare, inLanguage, matches} = Filters;
 const isList = n => n === 'browse' || n === 'india';
 const GENRES = ['pop','rock','news','jazz','classical','dance','hits','80s','90s','talk','bollywood','lofi','chillout','country','hip hop','christmas'];
 const $ = id => document.getElementById(id);
@@ -36,7 +35,7 @@ async function api(path){
   }
   throw new Error('All radio servers unreachable');
 }
-const slim = s => ({stationuuid:s.stationuuid,name:s.name,url:s.url,url_resolved:s.url_resolved,favicon:s.favicon,country:s.country,countrycode:s.countrycode,tags:s.tags,codec:s.codec,bitrate:s.bitrate,hls:s.hls});
+const slim = s => ({stationuuid:s.stationuuid,name:s.name,url:s.url,url_resolved:s.url_resolved,favicon:s.favicon,language:s.language,country:s.country,countrycode:s.countrycode,tags:s.tags,codec:s.codec,bitrate:s.bitrate,hls:s.hls});
 
 // ---- rendering ----
 const initials = n => esc((String(n).trim().match(/[\p{L}\p{N}]/gu) || ['♪']).slice(0,2).join('').toUpperCase());
@@ -49,7 +48,20 @@ const iconHtml = s => logoPath(s)
 async function loadLogos(){
   try { LOGOS = new Set(await (await fetch('icons/stations/index.json')).json()); } catch {}
 }
-const subline = s => [s.country || s.countrycode, (s.tags||'').split(',').slice(0,2).join(', '), s.codec && (s.codec + (s.bitrate ? ' ' + s.bitrate + 'k' : ''))].filter(Boolean).join(' · ');
+const titleCase = w => w.replace(/^./, c => c.toUpperCase());
+// the language being browsed, and how many others the station lists
+function langNote(s){
+  const all = languages(s);
+  if (tab !== 'india' || !all.length) return '';
+  const first = all.includes(lang) ? lang : all[0];
+  return titleCase(first) + (all.length > 1 ? ' +' + (all.length - 1) + ' more' : '');
+}
+// the selected genre goes first, so a match is visible on the card
+function tagNote(s){
+  const tags = (s.tags||'').split(','), g = norm($('tag').value);
+  return tags.sort((a, b) => (norm(b).trim() === g) - (norm(a).trim() === g)).slice(0,2).join(', ');
+}
+const subline = s => [langNote(s), s.country || s.countrycode, tagNote(s), s.codec && (s.codec + (s.bitrate ? ' ' + s.bitrate + 'k' : ''))].filter(Boolean).join(' · ');
 const isFav = id => favs.some(f => f.stationuuid === id);
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 17.3 6.2 21l1.6-6.6L2.6 10l6.8-.6L12 3l2.6 6.4 6.8.6-5.2 4.4 1.6 6.6z"/></svg>';
 
@@ -84,7 +96,7 @@ function currentList(){ return isList(tab) ? results : tab === 'favs' ? favs : r
 // "Search all stations online" (or a missing file) falls back to the live API.
 const SECURE = location.protocol === 'https:'; // browsers block http audio on https pages
 let busy = false, LOCAL = null, localUpdated = null, view = [], live = false;
-const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const activeFilters = () => ({tab, lang, country: $('country').value, genre: $('tag').value, q: $('q').value.trim()});
 const filtersOn = () => !!($('q').value.trim() || $('country').value || $('tag').value);
 
 async function loadLocal(){
@@ -93,9 +105,7 @@ async function loadLocal(){
   const d = await r.json();
   LOCAL = d.stations.map(row => {
     const st = {}; d.fields.forEach((k, i) => st[k] = row[i]);
-    st._n = norm(st.name); st._t = ',' + norm(st.tags).split(',').map(x => x.trim()).join(',') + ',';
-    st._l = ',' + norm(st.language).split(',').map(x => LANG_ALIAS[x.trim()] || x.trim()).join(',') + ',';
-    st._india = st.countrycode === 'IN' || INDIAN.some(k => st._l.includes(',' + k + ','));
+    prepare(st);
     return st;
   });
   localUpdated = new Date(d.updated);
@@ -116,10 +126,9 @@ function syncOnline(){
 
 function localSearch(append){
   if (!append){
-    const words = norm($('q').value.trim()).split(/\s+/).filter(Boolean);
-    const cc = $('country').value, tg = norm($('tag').value);
-    const inLang = st => lang === 'all' ? st._india : lang === 'other' ? st._india && st._l === ',,' : st._l.includes(',' + lang + ',');
-    view = LOCAL.filter(st => (tab !== 'india' || inLang(st)) && (!cc || st.countrycode === cc) && (!tg || st._t.includes(',' + tg + ',')) && words.every(w => st._n.includes(w)));
+    const f = activeFilters();
+    view = LOCAL.filter(st => matches(st, f));
+    updateLangCounts();
     const k = $('sort').value;
     if (k === 'name') view.sort((a, b) => a.name.localeCompare(b.name));
     else view.sort((a, b) => (b[k] || 0) - (a[k] || 0));
@@ -134,7 +143,9 @@ function localSearch(append){
 
 async function search(append){
   store.set('filters', {q: $('q').value.trim(), country: $('country').value, tag: $('tag').value, sort: $('sort').value});
+  if (!append){ reqId++; busy = false; $('more').textContent = 'Load more'; } // drop replies still on their way
   if (LOCAL && !live) return localSearch(append);
+  updateLangCounts();
   // ---- live search against the radio-browser API ----
   if (!append){ offset = 0; results = []; hasMore = false; }
   else if (busy || !hasMore) return;
@@ -152,7 +163,7 @@ async function search(append){
     if (tg) { p.set('tag', tg); p.set('tagExact', 'true'); }
   }
   const path = (useSearch ? '/json/stations/search?' : '/json/stations?') + p;
-  const my = ++reqId;
+  const my = reqId, f = activeFilters();
   busy = true;
   if (!append) $('list').innerHTML = '<div class="empty">Searching all stations online…</div>';
   $('more').textContent = 'Loading…';
@@ -162,6 +173,7 @@ async function search(append){
     const seen = new Set(results.map(st => st.url_resolved)); // skip duplicates of the same stream
     results = results.concat(data
       .filter(st => st.url_resolved && !(SECURE && !/^https:/.test(st.url_resolved) && !/^https:/.test(st.url)))
+      .filter(st => matches(prepare({...st}), f))
       .filter(st => !seen.has(st.url_resolved) && seen.add(st.url_resolved))
       .map(slim));
     offset += PAGE;
@@ -311,7 +323,16 @@ function showTab(name){
 ['browse','india','favs','recent'].forEach(n => $('t-' + n).onclick = () => showTab(n));
 function syncLangs(){
   $('langs').innerHTML = LANGS.filter(([k]) => !LOCAL || langCount[k])
-    .map(([k, label]) => `<button data-l="${k}" class="${lang === k ? 'on' : ''}">${esc(label)}${LOCAL ? `<small>${langCount[k]}</small>` : ''}</button>`).join('');
+    .map(([k, label]) => `<button data-l="${k}" class="${lang === k ? 'on' : ''}">${esc(label)}<small></small></button>`).join('');
+  updateLangCounts();
+}
+// each button shows how many stations it would list with the other filters as they are
+function updateLangCounts(){
+  if (tab !== 'india') return;
+  const f = activeFilters();
+  $('langs').querySelectorAll('[data-l]').forEach(b => {
+    b.querySelector('small').textContent = LOCAL && !live ? LOCAL.filter(st => matches(st, {...f, lang: b.dataset.l})).length : '';
+  });
 }
 $('langs').addEventListener('click', e => {
   const b = e.target.closest('[data-l]'); if (!b) return;
