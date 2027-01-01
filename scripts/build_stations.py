@@ -6,6 +6,7 @@ Run by .github/workflows/refresh-stations.yml every week; can also be run by han
     python3 scripts/build_stations.py
 Standard library only, so it runs anywhere Python 3.8+ is installed.
 """
+import hashlib
 import json
 import sys
 import urllib.parse
@@ -28,6 +29,37 @@ INDIAN_LANGUAGES = ["hindi", "tamil", "malayalam", "telugu", "kannada", "bengali
                     "punjabi", "urdu", "gujarati", "odia", "oriya", "sanskrit", "konkani", "bhojpuri",
                     "nepali", "assamese", "kashmiri", "sindhi"]
 OUT = Path(__file__).resolve().parent.parent / "stations.json"
+EXTRA = OUT.parent / "extra_stations.json"  # hand-added and blocked stations
+
+
+def load_extra():
+    """Return (rows for hand-added stations, blocked IDs and domains). Stops on a bad entry."""
+    if not EXTRA.exists():
+        return [], set()
+    data = json.loads(EXTRA.read_text(encoding="utf-8"))
+    rows = []
+    for s in data.get("stations", []):
+        name, url = str(s.get("name", "")).strip(), str(s.get("url", "")).strip()
+        parsed = urllib.parse.urlsplit(url)
+        if not name or parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+            raise SystemExit(f"extra_stations.json: each station needs a name and an https url: {s}")
+        code = s.get("countrycode", "IN")
+        station = {
+            "stationuuid": "extra-" + hashlib.sha256(url.encode()).hexdigest()[:16],
+            "name": name, "url": url, "url_resolved": url, "favicon": "",
+            "country": s.get("country", "India" if code == "IN" else code), "countrycode": code,
+            "state": s.get("state", ""), "tags": s.get("tags", "")[:120], "codec": "", "bitrate": 0,
+            "hls": int(parsed.path.endswith(".m3u8")), "votes": 0,
+            "clickcount": int(s.get("popularity", 100)), "clicktrend": 0,
+            "language": s.get("language", "").lower(),
+        }
+        rows.append([station.get(k) for k in FIELDS])
+    return rows, {str(b).strip().lower() for b in data.get("blocked", [])}
+
+
+def is_blocked(s, blocked):
+    hosts = [urllib.parse.urlsplit(s.get(k) or "").hostname or "" for k in ("url", "url_resolved")]
+    return s.get("stationuuid") in blocked or any(h == b or h.endswith("." + b) for h in hosts for b in blocked)
 
 
 def fetch(path):
@@ -50,6 +82,7 @@ def playable(s):
 
 
 def main():
+    extra_rows, blocked = load_extra()  # read first, so a typo fails fast
     params = urllib.parse.urlencode({
         "is_https": "true", "hidebroken": "true",
         "order": "clickcount", "reverse": "true",
@@ -61,7 +94,7 @@ def main():
 
     rows, seen = [], set()
     for s in data:
-        if not playable(s):
+        if not playable(s) or is_blocked(s, blocked):
             continue
         key = s.get("url_resolved") or s.get("url")
         if key in seen:
@@ -84,7 +117,7 @@ def main():
         {"countrycode": "IN", "is_https": "true", "hidebroken": "true", "order": "clickcount", "reverse": "true", "limit": 5000}))
     for s in sorted(extra, key=lambda s: -(s.get("clickcount") or 0)):
         key = s.get("url_resolved") or s.get("url")
-        if not playable(s) or key in seen:
+        if not playable(s) or is_blocked(s, blocked) or key in seen:
             continue
         seen.add(key)
         row = [s.get(k) for k in FIELDS]
@@ -95,6 +128,12 @@ def main():
 
     if top < 1000:  # guard: never replace a good list with a broken download
         raise SystemExit(f"Only {top} playable stations found; keeping the old file.")
+
+    # hand-added stations go in last and replace any directory entry with the same stream
+    i = FIELDS.index("url_resolved")
+    mine = {r[i] for r in extra_rows}
+    rows = extra_rows + [r for r in rows if r[i] not in mine]
+    print(f"  {len(extra_rows)} hand-added stations, {len(blocked)} blocked entries")
 
     out = {
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

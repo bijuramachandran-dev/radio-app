@@ -217,7 +217,8 @@ async function play(s){
 
   recent = [slim(s), ...recent.filter(r => r.stationuuid !== s.stationuuid)].slice(0, 30);
   store.set('recent', recent); store.set('last', slim(s));
-  api('/json/url/' + encodeURIComponent(s.stationuuid)).catch(() => {}); // counts the click, as the directory asks
+  if (!s.stationuuid.startsWith('extra-')) // hand-added stations aren't in the directory
+    api('/json/url/' + encodeURIComponent(s.stationuuid)).catch(() => {}); // counts the click, as the directory asks
 
   if ('mediaSession' in navigator){
     navigator.mediaSession.metadata = new MediaMetadata({title: s.name.trim(), artist: subline(s) || 'Live radio', artwork: []});

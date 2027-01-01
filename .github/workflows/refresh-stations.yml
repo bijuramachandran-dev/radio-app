@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "30 2 * * 1"   # every Monday at 02:30 UTC (08:00 IST)
   workflow_dispatch:        # lets you run it by hand from the Actions tab
+  push:                     # and it runs as soon as you save your own stations
+    branches: [main]
+    paths: [extra_stations.json]
+
+concurrency:
+  group: refresh-stations
 
 permissions:
   contents: write

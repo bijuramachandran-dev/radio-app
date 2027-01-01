@@ -1,0 +1,23 @@
+{
+  "_help": [
+    "Your own stations and your blocked list. Saving this file on main rebuilds stations.json.",
+    "stations: add entries like {\"name\": \"Station name\", \"url\": \"https://...\", \"language\": \"kannada\", \"state\": \"Karnataka\", \"tags\": \"film music\"}",
+    "name and url are required, and url must start with https://. Optional: countrycode (default IN), country, popularity (default 100).",
+    "Only add streams the broadcaster publishes and allows other apps to play.",
+    "blocked: station IDs, or domain names, that must never appear in the list."
+  ],
+  "stations": [],
+  "blocked": [
+    "yojosuknam.com",
+    "cppradionet.com",
+    "24163c48-89c6-4d34-99b7-a3c2e9d4cadd",
+    "d6441a3a-478c-46e2-b50d-3b89240a8d88",
+    "fcf8d89b-fdf5-4091-b9f6-be12e3d01cf1",
+    "be3b8862-6746-486a-8dff-ef4c159b94d1",
+    "8fdd5e4a-a792-463b-a691-90bbbe18d700",
+    "6f9632df-88fe-414e-a8cd-12b78609bbd7",
+    "7dde95f3-1b27-4f42-9447-7e353e93ef57",
+    "b26a55ce-32ad-4821-ae68-14425e942917",
+    "6499027d-5b9f-42a7-810b-6b78590ef41b"
+  ]
+}
