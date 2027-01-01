@@ -8,6 +8,8 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 // Most distinct rows accepted per day, so made-up names cannot fill the database.
 const MAX_ROWS_PER_DAY = 2000;
+// Also counted by country. Never stations or search words, so a country cannot be tied to either.
+const BY_COUNTRY = new Set(["visit","app_launch","play_start","listening_seconds"]);
 const BAD = [
   /@/, /https?:\/\//i, /www\./i, /\b\d{7,}\b/,
   /\+\d[\d\s().-]{6,}/, /\b\d{3,}[- .]\d{3,}[- .]\d{3,}\b/
@@ -59,11 +61,15 @@ export async function onRequestPost({request, env}) {
   if (!value) return new Response(null,{status:204,headers});
   const day = new Date().toISOString().slice(0,10);
   // Existing rows are always counted; new rows only while the day is under the cap.
-  await env.DB.prepare(
+  const add = (metric, dimension) => env.DB.prepare(
     "INSERT INTO daily_metrics(day,platform,metric,dimension,value) SELECT ?1,?2,?3,?4,?5 " +
     "WHERE EXISTS(SELECT 1 FROM daily_metrics WHERE day=?1 AND platform=?2 AND metric=?3 AND dimension=?4) " +
     "OR (SELECT COUNT(*) FROM daily_metrics WHERE day=?1) < ?6 " +
     "ON CONFLICT(day,platform,metric,dimension) DO UPDATE SET value=value+excluded.value"
   ).bind(day,platform,metric,dimension,value,MAX_ROWS_PER_DAY).run();
+  await add(metric, dimension);
+  // Cloudflare works out the two-letter country from the connection. The IP address is not stored.
+  const country = request.cf?.country;
+  if (BY_COUNTRY.has(metric) && /^[A-Z]{2}$/.test(country || "") && country !== "XX") await add("country_" + metric, country);
   return new Response(null,{status:204,headers});
 }
