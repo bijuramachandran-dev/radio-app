@@ -1,7 +1,7 @@
 // Service worker: lets the app open quickly and show its page when offline.
 // Station data and audio always come from the network (radio needs the internet anyway).
-const CACHE = 'taranga-v3';
-const SHELL = ['./', 'index.html', 'filters.js', 'app.js', 'analytics.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'taranga-v4';
+const SHELL = ['./', 'index.html', 'filters.js', 'app.js', 'extra_stations.json', 'analytics.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

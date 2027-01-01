@@ -45,8 +45,12 @@ let LOGOS = new Set();
 const logoPath = s => LOGOS.has(s.stationuuid) ? 'icons/stations/' + s.stationuuid + '.webp' : '';
 const iconHtml = s => logoPath(s)
   ? `<img src="${logoPath(s)}" alt="" loading="lazy" data-i="${initials(s.name)}">` : initials(s.name);
-// the saved list is already cleaned of blocked stations; live directory results are cleaned here
-const blockedList = fetch('extra_stations.json').then(r => r.json()).then(d => d.blocked || []).catch(() => []);
+// The saved list is already cleaned of blocked stations. Live directory results, favourites,
+// recently played and the last station are cleaned here. Nothing is deleted from the device,
+// so a station comes back if you unblock it.
+let BLOCKED = [];
+const allowed = s => !isBlocked(s, BLOCKED);
+const blockedList = fetch('extra_stations.json').then(r => r.json()).then(d => BLOCKED = d.blocked || []).catch(() => BLOCKED);
 async function loadLogos(){
   try { LOGOS = new Set(await (await fetch('icons/stations/index.json')).json()); } catch {}
 }
@@ -78,7 +82,7 @@ function emptyMsg(){
     '.<br><button class="more" id="clearF" style="margin-top:14px">Clear filters</button>';
 }
 function render(){
-  const list = isList(tab) ? results : tab === 'favs' ? favs : recent;
+  const list = currentList();
   $('list').innerHTML = list.length ? list.map((s, i) => `
     <div class="st${current && current.stationuuid === s.stationuuid ? ' playing' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="Play ${esc(s.name)}">
       <div class="ic">${iconHtml(s)}</div>
@@ -89,7 +93,7 @@ function render(){
   $('list').querySelectorAll('img').forEach(img => img.onerror = () => { img.parentNode.textContent = img.dataset.i });
   $('list').dataset.src = tab;
 }
-function currentList(){ return isList(tab) ? results : tab === 'favs' ? favs : recent }
+function currentList(){ return isList(tab) ? results : (tab === 'favs' ? favs : recent).filter(allowed) }
 
 // ---- searching ----
 // Stations come from stations.json, a copy of the most popular https stations from
@@ -170,12 +174,12 @@ async function search(append){
   if (!append) $('list').innerHTML = '<div class="empty">Searching all stations online…</div>';
   $('more').textContent = 'Loading…';
   try {
-    const [data, blocked] = await Promise.all([api(path), blockedList]);
+    const [data] = await Promise.all([api(path), blockedList]);
     if (my !== reqId) return;
     const seen = new Set(results.map(st => st.url_resolved)); // skip duplicates of the same stream
     results = results.concat(data
       .filter(st => st.url_resolved && !(SECURE && !/^https:/.test(st.url_resolved) && !/^https:/.test(st.url)))
-      .filter(st => !isBlocked(st, blocked) && matches(prepare({...st}), f))
+      .filter(st => allowed(st) && matches(prepare({...st}), f))
       .filter(st => !seen.has(st.url_resolved) && seen.add(st.url_resolved))
       .map(slim));
     offset += PAGE;
@@ -406,9 +410,9 @@ async function init(){
   if (saved.sort) $('sort').value = saved.sort;
   audio.volume = $('volume').value = store.get('volume', 0.8);
   syncChips();
-  await loadLogos();
+  await Promise.all([loadLogos(), blockedList]);
   const last = store.get('last', null);
-  if (last){
+  if (last && allowed(last)){
     current = last;
     $('now').textContent = last.name.trim(); $('meta').textContent = subline(last);
     $('logo').innerHTML = iconHtml(last);
