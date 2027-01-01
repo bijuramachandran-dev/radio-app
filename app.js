@@ -40,8 +40,15 @@ const slim = s => ({stationuuid:s.stationuuid,name:s.name,url:s.url,url_resolved
 
 // ---- rendering ----
 const initials = n => esc((String(n).trim().match(/[\p{L}\p{N}]/gu) || ['♪']).slice(0,2).join('').toUpperCase());
-// Station logos are deliberately not loaded: their addresses come from a directory anyone can edit.
-const iconHtml = s => initials(s.name);
+// Logos come only from our own saved copies (icons/stations), never from the address in the
+// station directory, which anyone can edit. Stations without a saved copy show initials.
+let LOGOS = new Set();
+const logoPath = s => LOGOS.has(s.stationuuid) ? 'icons/stations/' + s.stationuuid + '.webp' : '';
+const iconHtml = s => logoPath(s)
+  ? `<img src="${logoPath(s)}" alt="" loading="lazy" data-i="${initials(s.name)}">` : initials(s.name);
+async function loadLogos(){
+  try { LOGOS = new Set(await (await fetch('icons/stations/index.json')).json()); } catch {}
+}
 const subline = s => [s.country || s.countrycode, (s.tags||'').split(',').slice(0,2).join(', '), s.codec && (s.codec + (s.bitrate ? ' ' + s.bitrate + 'k' : ''))].filter(Boolean).join(' · ');
 const isFav = id => favs.some(f => f.stationuuid === id);
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 17.3 6.2 21l1.6-6.6L2.6 10l6.8-.6L12 3l2.6 6.4 6.8.6-5.2 4.4 1.6 6.6z"/></svg>';
@@ -221,7 +228,7 @@ async function play(s){
     api('/json/url/' + encodeURIComponent(s.stationuuid)).catch(() => {}); // counts the click, as the directory asks
 
   if ('mediaSession' in navigator){
-    navigator.mediaSession.metadata = new MediaMetadata({title: s.name.trim(), artist: subline(s) || 'Live radio', artwork: []});
+    navigator.mediaSession.metadata = new MediaMetadata({title: s.name.trim(), artist: subline(s) || 'Live radio', artwork: logoPath(s) ? [{src: logoPath(s), sizes: '96x96', type: 'image/webp'}] : []});
   }
   const urls = [...new Set([s.url_resolved, s.url].filter(Boolean))];
   if (location.protocol === 'https:' && urls.every(u => u.startsWith('http:'))){
@@ -376,6 +383,7 @@ async function init(){
   if (saved.sort) $('sort').value = saved.sort;
   audio.volume = $('volume').value = store.get('volume', 0.8);
   syncChips();
+  await loadLogos();
   const last = store.get('last', null);
   if (last){
     current = last;
