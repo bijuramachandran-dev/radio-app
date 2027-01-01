@@ -23,4 +23,4 @@ The authenticated report endpoint emits an Excel-readable multi-sheet Spreadshee
 Do not publish or share the token. This is an owner-only endpoint, not a public dashboard.
 
 ## Android
-The current repository contains the APK but not the Android source project. Android launch/search/playback tracking cannot safely be injected into the compiled APK. Add equivalent aggregate POST events to the Android source project once supplied. Do not use persistent installation IDs.
+The Android app opens the website, so `analytics.js` records it too. Events are labelled `android` when the page is opened by the app package, and `app_launch` is sent instead of `visit`. No persistent installation IDs are used.
