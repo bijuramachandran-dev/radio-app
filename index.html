@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="img-src 'self' data:">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#c8302a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -188,8 +189,8 @@ const slim = s => ({stationuuid:s.stationuuid,name:s.name,url:s.url,url_resolved
 
 // ---- rendering ----
 const initials = n => esc((String(n).trim().match(/[\p{L}\p{N}]/gu) || ['♪']).slice(0,2).join('').toUpperCase());
-const iconHtml = s => s.favicon && /^https?:/.test(s.favicon)
-  ? `<img src="${esc(s.favicon)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-i="${initials(s.name)}">` : initials(s.name);
+// Station logos are deliberately not loaded: their addresses come from a directory anyone can edit.
+const iconHtml = s => initials(s.name);
 const subline = s => [s.country || s.countrycode, (s.tags||'').split(',').slice(0,2).join(', '), s.codec && (s.codec + (s.bitrate ? ' ' + s.bitrate + 'k' : ''))].filter(Boolean).join(' · ');
 const isFav = id => favs.some(f => f.stationuuid === id);
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 17.3 6.2 21l1.6-6.6L2.6 10l6.8-.6L12 3l2.6 6.4 6.8.6-5.2 4.4 1.6 6.6z"/></svg>';
@@ -366,7 +367,7 @@ async function play(s){
   api('/json/url/' + encodeURIComponent(s.stationuuid)).catch(() => {}); // counts the click, as the directory asks
 
   if ('mediaSession' in navigator){
-    navigator.mediaSession.metadata = new MediaMetadata({title: s.name.trim(), artist: subline(s) || 'Live radio', artwork: s.favicon ? [{src: s.favicon, sizes: '512x512'}] : []});
+    navigator.mediaSession.metadata = new MediaMetadata({title: s.name.trim(), artist: subline(s) || 'Live radio', artwork: []});
   }
   const urls = [...new Set([s.url_resolved, s.url].filter(Boolean))];
   if (location.protocol === 'https:' && urls.every(u => u.startsWith('http:'))){
