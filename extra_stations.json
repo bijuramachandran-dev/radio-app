@@ -6,7 +6,14 @@
     "Only add streams the broadcaster publishes and allows other apps to play.",
     "blocked: station IDs, or domain names, that must never appear in the list."
   ],
-  "stations": [],
+  "stations": [
+    {
+      "name": "FM Murarai 99.5",
+      "url": "https://stream.zeno.fm/dbstwo3dvhhtv",
+      "language": "bengali,hindi",
+      "state": "West Bengal"
+    }
+  ],
   "blocked": [
     "yojosuknam.com",
     "cppradionet.com",
@@ -18,6 +25,7 @@
     "6f9632df-88fe-414e-a8cd-12b78609bbd7",
     "7dde95f3-1b27-4f42-9447-7e353e93ef57",
     "b26a55ce-32ad-4821-ae68-14425e942917",
-    "6499027d-5b9f-42a7-810b-6b78590ef41b"
+    "6499027d-5b9f-42a7-810b-6b78590ef41b",
+    "3bf95cf7-69fd-4ae6-b30a-d833ab3ae77c"
   ]
 }
