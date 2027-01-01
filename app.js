@@ -395,11 +395,6 @@ document.addEventListener('keydown', e => {
   else if (j >= cards.length && hasMore) search(true); // at the bottom: load the next page
 });
 
-// ---- Android download button: hidden on iPhone/iPad and inside the installed app ----
-const INSTALLED = matchMedia('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://');
-const IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-$('dl').hidden = IOS || INSTALLED;
-
 // ---- installable app: register the service worker ----
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
