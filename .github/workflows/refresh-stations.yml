@@ -84,8 +84,8 @@ jobs:
         if: failure() || (steps.build.outputs.used_backup == 'true' && !inputs.test_backup)
         env:
           GH_TOKEN: ${{ github.token }}
-          TITLE: ${{ inputs.test_alert && 'Test alert - station refresh' || (failure() && 'Station refresh failed' || 'Station refresh used the backup') }}
-          WHAT: ${{ failure() && 'the station refresh run failed, so check whether the station list changed' || 'the station directory could not be reached, so the list was built from the backup copy' }}
+          TITLE: ${{ inputs.test_alert && 'Test alert - station refresh' || (job.status == 'failure' && 'Station refresh failed' || 'Station refresh used the backup') }}
+          WHAT: ${{ job.status == 'failure' && 'the station refresh run failed, so check whether the station list changed' || 'the station directory could not be reached, so the list was built from the backup copy' }}
         run: |
           body="@$GITHUB_REPOSITORY_OWNER $WHAT. Details: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number')
