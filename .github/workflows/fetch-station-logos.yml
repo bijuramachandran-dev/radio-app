@@ -2,9 +2,6 @@ name: Fetch station logos
 
 on:
   workflow_dispatch:        # run by hand from the Actions tab
-  push:
-    branches: [station-logos]   # first build only; removed before merging
-    paths: [scripts/fetch_icons.py, .github/workflows/fetch-station-logos.yml]
 
 permissions:
   contents: read
