@@ -6,6 +6,8 @@ const ALLOWED_ORIGINS = new Set([
   "https://taranga-radio.pages.dev",
   "https://bijuramachandran-dev.github.io"
 ]);
+// Most distinct rows accepted per day, so made-up names cannot fill the database.
+const MAX_ROWS_PER_DAY = 2000;
 const BAD = [
   /@/, /https?:\/\//i, /www\./i, /\b\d{7,}\b/,
   /\+\d[\d\s().-]{6,}/, /\b\d{3,}[- .]\d{3,}[- .]\d{3,}\b/
@@ -37,11 +39,12 @@ export async function onRequestOptions({request}) {
 }
 export async function onRequestPost({request, env}) {
   const origin = request.headers.get("Origin") || "";
-  if (origin && !ALLOWED_ORIGINS.has(origin)) return new Response("Origin not allowed",{status:403});
+  if (!ALLOWED_ORIGINS.has(origin)) return new Response("Origin not allowed",{status:403});
   const headers = {...corsHeaders(origin),"Cache-Control":"no-store"};
   if (!env.DB) return new Response("Analytics unavailable",{status:503,headers});
   let body; try { body=await request.json(); } catch { return new Response("Bad request",{status:400,headers}); }
-  const platform = body.platform === "android" ? "android" : body.platform === "web" ? "web" : "";
+  if (!body || typeof body !== "object") return new Response("Bad request",{status:400,headers});
+  const platform = body?.platform === "android" ? "android" : body?.platform === "web" ? "web" : "";
   const metric = typeof body.metric === "string" ? body.metric : "";
   if (!platform || !ALLOWED.has(metric)) return new Response("Invalid event",{status:400,headers});
   let dimension = "";
@@ -55,7 +58,12 @@ export async function onRequestPost({request, env}) {
   const value = metric === "listening_seconds" ? Math.max(0,Math.min(3600,Math.floor(Number(body.value)||0))) : 1;
   if (!value) return new Response(null,{status:204,headers});
   const day = new Date().toISOString().slice(0,10);
-  await env.DB.prepare("INSERT INTO daily_metrics(day,platform,metric,dimension,value) VALUES(?,?,?,?,?) ON CONFLICT(day,platform,metric,dimension) DO UPDATE SET value=value+excluded.value")
-    .bind(day,platform,metric,dimension,value).run();
+  // Existing rows are always counted; new rows only while the day is under the cap.
+  await env.DB.prepare(
+    "INSERT INTO daily_metrics(day,platform,metric,dimension,value) SELECT ?1,?2,?3,?4,?5 " +
+    "WHERE EXISTS(SELECT 1 FROM daily_metrics WHERE day=?1 AND platform=?2 AND metric=?3 AND dimension=?4) " +
+    "OR (SELECT COUNT(*) FROM daily_metrics WHERE day=?1) < ?6 " +
+    "ON CONFLICT(day,platform,metric,dimension) DO UPDATE SET value=value+excluded.value"
+  ).bind(day,platform,metric,dimension,value,MAX_ROWS_PER_DAY).run();
   return new Response(null,{status:204,headers});
 }
