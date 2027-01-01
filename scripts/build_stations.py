@@ -6,8 +6,11 @@ Run by .github/workflows/refresh-stations.yml every week; can also be run by han
     python3 scripts/build_stations.py
 Standard library only, so it runs anywhere Python 3.8+ is installed.
 """
+import gzip
 import hashlib
 import json
+import os
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -75,6 +78,40 @@ def fetch(path):
     raise SystemExit(f"All radio-browser servers failed: {last}")
 
 
+def search_backup(stations, params):
+    """Answer one of main()'s searches from the backup copy, the way the directory would."""
+    found = [s for s in stations
+             if s.get("lastcheckok") == 1
+             and str(s.get("url_resolved", "")).startswith("https://")
+             and ("language" not in params or params["language"] in str(s.get("language", "")).lower())
+             and ("countrycode" not in params or s.get("countrycode") == params["countrycode"])]
+    found.sort(key=lambda s: -(s.get("clickcount") or 0))
+    return found[:params["limit"]]
+
+
+def download(searches):
+    """Run the searches on the directory, or on the backup if no server answers.
+
+    Returns (one result list per search, date of the backup or None). The backup is the file
+    named by the STATIONS_BACKUP environment variable.
+    """
+    try:
+        if os.environ.get("STATIONS_TEST_BACKUP") == "true":
+            raise SystemExit("Testing the backup: not contacting the directory.")
+        return [fetch("/json/stations/search?" + urllib.parse.urlencode(
+            {**p, "is_https": "true", "hidebroken": "true", "order": "clickcount", "reverse": "true"}))
+            for p in searches], None
+    except SystemExit as e:
+        backup = Path(os.environ.get("STATIONS_BACKUP") or "")
+        if not backup.is_file():
+            raise
+        print(f"{e}\nUsing the backup {backup.name}", file=sys.stderr)
+        with gzip.open(backup, "rt", encoding="utf-8") as f:
+            stations = json.load(f)
+        date = re.search(r"\d{4}-\d{2}-\d{2}", backup.name)
+        return [search_backup(stations, p) for p in searches], date.group() if date else "unknown"
+
+
 def playable(s):
     """True if a browser on an https page can play this stream."""
     https = s.get("url_resolved", "").startswith("https://") or s.get("url", "").startswith("https://")
@@ -83,13 +120,11 @@ def playable(s):
 
 def main():
     extra_rows, blocked = load_extra()  # read first, so a typo fails fast
-    params = urllib.parse.urlencode({
-        "is_https": "true", "hidebroken": "true",
-        "order": "clickcount", "reverse": "true",
-        "limit": int(LIMIT * 1.3),  # extra, to make up for duplicates and unplayable streams
-    })
+    searches = [{"limit": int(LIMIT * 1.3)}]  # extra, to make up for duplicates and unplayable streams
+    searches += [{"language": lang, "limit": 5000} for lang in INDIAN_LANGUAGES]
+    searches.append({"countrycode": "IN", "limit": 5000})
     print("Downloading station list…")
-    data = fetch("/json/stations/search?" + params)
+    (data, *more), backup_date = download(searches)
     print(f"  got {len(data)} stations")
 
     rows, seen = [], set()
@@ -109,12 +144,7 @@ def main():
 
     top = len(rows)
     # add every playable Indian-language / Indian station not already in the list
-    extra = []
-    for lang in INDIAN_LANGUAGES:
-        extra += fetch("/json/stations/search?" + urllib.parse.urlencode(
-            {"language": lang, "is_https": "true", "hidebroken": "true", "order": "clickcount", "reverse": "true", "limit": 5000}))
-    extra += fetch("/json/stations/search?" + urllib.parse.urlencode(
-        {"countrycode": "IN", "is_https": "true", "hidebroken": "true", "order": "clickcount", "reverse": "true", "limit": 5000}))
+    extra = [s for result in more for s in result]
     for s in sorted(extra, key=lambda s: -(s.get("clickcount") or 0)):
         key = s.get("url_resolved") or s.get("url")
         if not playable(s) or is_blocked(s, blocked) or key in seen:
@@ -136,13 +166,16 @@ def main():
     print(f"  {len(extra_rows)} hand-added stations, {len(blocked)} blocked entries")
 
     out = {
-        "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "updated": f"{backup_date}T00:00:00Z" if backup_date else datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "source": SERVERS[0] + "/json/stations",
         "fields": FIELDS,
         "stations": rows,
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Wrote {len(rows)} stations to {OUT.name} ({OUT.stat().st_size / 1e6:.1f} MB)")
+    if backup_date and os.environ.get("GITHUB_OUTPUT"):  # tells the workflow to raise an alert
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write("used_backup=true\n")
 
 
 if __name__ == "__main__":

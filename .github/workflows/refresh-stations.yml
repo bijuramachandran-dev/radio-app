@@ -9,6 +9,10 @@ on:
         description: Fail on purpose, to check that the alert email arrives
         type: boolean
         default: false
+      test_backup:
+        description: Build from the backup copy to check it works (saves nothing)
+        type: boolean
+        default: false
   push:                     # and it runs as soon as you save your own stations
     branches: [main]
     paths: [extra_stations.json]
@@ -35,10 +39,22 @@ jobs:
         if: inputs.test_alert
         run: exit 1
 
+      - name: Get the newest backup of the directory
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name=$(gh release view directory-backup --json assets --jq '[.assets[].name] | sort | last') || exit 0
+          gh release download directory-backup --pattern "$name" --dir "$RUNNER_TEMP" &&
+            echo "STATIONS_BACKUP=$RUNNER_TEMP/$name" >> "$GITHUB_ENV" || echo "No backup available."
+
       - name: Build stations.json
+        id: build
+        env:
+          STATIONS_TEST_BACKUP: ${{ inputs.test_backup }}
         run: python3 scripts/build_stations.py
 
       - name: Commit if changed
+        if: ${{ !inputs.test_backup }}
         run: |
           if git diff --quiet -- stations.json; then
             echo "Station list unchanged."
@@ -51,7 +67,7 @@ jobs:
           git push
 
       - name: Back up the whole directory
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && !inputs.test_backup && steps.build.outputs.used_backup != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -65,12 +81,13 @@ jobs:
 
       # GitHub emails you about the issue, so no email password is needed.
       - name: Raise an alert
-        if: failure()
+        if: failure() || (steps.build.outputs.used_backup == 'true' && !inputs.test_backup)
         env:
           GH_TOKEN: ${{ github.token }}
-          TITLE: ${{ inputs.test_alert && 'Test alert - station refresh' || 'Station refresh failed' }}
+          TITLE: ${{ inputs.test_alert && 'Test alert - station refresh' || (failure() && 'Station refresh failed' || 'Station refresh used the backup') }}
+          WHAT: ${{ failure() && 'the station refresh run failed, so check whether the station list changed' || 'the station directory could not be reached, so the list was built from the backup copy' }}
         run: |
-          body="@$GITHUB_REPOSITORY_OWNER the station refresh run failed. Your current station list is unchanged. Details: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          body="@$GITHUB_REPOSITORY_OWNER $WHAT. Details: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number')
           if [ -n "$open" ]; then gh issue comment "$open" --body "$body"
           else gh issue create --title "$TITLE" --body "$body" --assignee "$GITHUB_REPOSITORY_OWNER"; fi
