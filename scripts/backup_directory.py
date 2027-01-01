@@ -12,7 +12,15 @@ from build_stations import fetch
 
 
 def main():
-    stations = fetch("/json/stations?hidebroken=false&limit=500000")
+    # the server returns at most 100,000 per request, so ask in pages
+    found, offset, page = {}, 0, 50_000
+    while True:
+        batch = fetch(f"/json/stations?hidebroken=false&limit={page}&offset={offset}")
+        found.update((s["stationuuid"], s) for s in batch)
+        if len(batch) < page:
+            break
+        offset += page
+    stations = list(found.values())
     if len(stations) < 50_000:  # guard: never save a broken download as a backup
         raise SystemExit(f"Only {len(stations)} stations received; no backup made.")
     with gzip.open(sys.argv[1], "wt", encoding="utf-8") as f:
