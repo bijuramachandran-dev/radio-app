@@ -12,6 +12,83 @@
       "url": "https://stream.zeno.fm/dbstwo3dvhhtv",
       "language": "bengali,hindi",
       "state": "West Bengal"
+    },
+    {
+      "name": "Akashvani Sasaram",
+      "url": "https://radio.wavespb.com/live/cd626d48acead509/cd626d48acead509.m3u8",
+      "language": "maithili,hindi",
+      "state": "Bihar",
+      "tags": "all india radio,akashvani"
+    },
+    {
+      "name": "Akashvani Chandigarh",
+      "url": "https://radio.wavespb.com/live/db4a912ff7882d9d/db4a912ff7882d9d.m3u8",
+      "language": "punjabi,hindi,english",
+      "state": "Chandigarh",
+      "tags": "all india radio,akashvani"
+    },
+    {
+      "name": "Akashvani Kerala",
+      "url": "https://radio.wavespb.com/live/6ff13de7ea9b53d7/6ff13de7ea9b53d7.m3u8",
+      "language": "malayalam,english",
+      "state": "Kerala",
+      "tags": "all india radio,akashvani"
+    },
+    {
+      "name": "Akashvani Balaghat",
+      "url": "https://radio.wavespb.com/live/971411cf78525ddb/971411cf78525ddb.m3u8",
+      "language": "hindi",
+      "state": "Madhya Pradesh",
+      "tags": "all india radio,akashvani"
+    },
+    {
+      "name": "Akashvani Ujjain",
+      "url": "https://air.pc.cdn.bitgravity.com/air/live/pbaudio233/playlist.m3u8",
+      "language": "hindi",
+      "state": "Madhya Pradesh",
+      "tags": "all india radio,akashvani"
+    },
+    {
+      "name": "Akashvani Akola",
+      "url": "https://radio.wavespb.com/live/5dd27f81c839f0f5/5dd27f81c839f0f5.m3u8",
+      "language": "marathi,hindi,english",
+      "state": "Maharashtra",
+      "tags": "all india radio,akashvani"
+    },
+    {
+      "name": "FM Zoawi Aizawl",
+      "url": "https://radio.wavespb.com/live/443b0a952fbbe057/443b0a952fbbe057.m3u8",
+      "language": "mizo,hindi,english",
+      "state": "Mizoram",
+      "tags": "all india radio,akashvani"
+    },
+    {
+      "name": "Akashvani Belonia",
+      "url": "https://radio.wavespb.com/live/00ff79c493fe8353/00ff79c493fe8353.m3u8",
+      "language": "bengali,kokborok,hindi",
+      "state": "Tripura",
+      "tags": "all india radio,akashvani"
+    },
+    {
+      "name": "Akashvani Lucknow",
+      "url": "https://radio.wavespb.com/live/75c01e54cb46ad29/75c01e54cb46ad29.m3u8",
+      "language": "hindi,urdu",
+      "state": "Uttar Pradesh",
+      "tags": "all india radio,akashvani"
+    },
+    {
+      "name": "Akashvani Kurseong",
+      "url": "https://radio.wavespb.com/live/1f781b48497e67d3/1f781b48497e67d3.m3u8",
+      "language": "bengali",
+      "state": "West Bengal",
+      "tags": "all india radio,akashvani"
+    },
+    {
+      "name": "Akashvani Alwar",
+      "url": "https://radio.wavespb.com/live/67a9516c2ccd3fd5/67a9516c2ccd3fd5.m3u8",
+      "language": "rajasthani,hindi",
+      "state": "Rajasthan",
+      "tags": "all india radio,akashvani"
     }
   ],
   "blocked": [
